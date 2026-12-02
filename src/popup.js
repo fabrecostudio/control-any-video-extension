@@ -1,5 +1,9 @@
 const $ = (s) => document.querySelector(s);
 const keyOf = (v) => `${v.frameId}:${v.id}`;
+const ICON = {
+  play: '<svg viewBox="0 0 16 16"><path d="M5 3.2v9.6L12.6 8z" fill="currentColor"/></svg>',
+  pause: '<svg viewBox="0 0 16 16"><path d="M4.5 3.5h2.2v9H4.5zM9.3 3.5h2.2v9H9.3z" fill="currentColor"/></svg>',
+};
 
 let tabId = null;
 let tabHost = '';
@@ -64,7 +68,7 @@ function render() {
   const sel = $('#videos');
   sel.hidden = videos.length < 2;
   const opts = videos.map((x, i) => {
-    const label = `Vídeo ${i + 1} · ${x.width}×${x.height} · ${fmt(x.current)}/${fmt(x.end)}${x.paused ? '' : ' ▶'}${x.src ? ` · ${x.src}` : ''}`;
+    const label = `Vídeo ${i + 1} · ${x.width}×${x.height} · ${fmt(x.current)}/${fmt(x.end)}${x.paused ? '' : ' · tocando'}${x.src ? ` · ${x.src}` : ''}`;
     return [keyOf(x), label];
   });
   if (sel.options.length !== opts.length || opts.some(([k], i) => sel.options[i].value !== k)) {
@@ -79,8 +83,14 @@ function render() {
     const span = v.end - v.start;
     $('#scrub').value = String(span > 0 ? Math.round(((v.current - v.start) / span) * 1000) : 0);
   }
+  $('#scrub').style.setProperty('--p', `${$('#scrub').value / 10}%`);
+  $('#goHField').hidden = !(v.end >= 3600);
   $('#dur').textContent = v.live ? 'ao vivo' : fmt(v.end);
-  $('#play').textContent = v.paused ? '▶' : '❚❚';
+  const icon = v.paused ? 'play' : 'pause';
+  if ($('#play').dataset.icon !== icon) {
+    $('#play').dataset.icon = icon;
+    $('#play').innerHTML = ICON[icon];
+  }
   $('#lock').checked = v.locked;
   for (const b of document.querySelectorAll('[data-rate]')) {
     b.classList.toggle('on', Math.abs(Number(b.dataset.rate) - v.rate) < 0.01);
@@ -116,13 +126,37 @@ for (const b of document.querySelectorAll('[data-rate]')) {
 }
 $('#play').addEventListener('click', () => exec({ type: 'toggle' }));
 $('#lock').addEventListener('change', (e) => exec({ type: 'lock', on: e.target.checked }));
+const goFields = () => [$('#goHField').hidden ? null : $('#goH'), $('#goM'), $('#goS')].filter(Boolean);
+$('#goForm').addEventListener('input', (e) => {
+  const f = e.target;
+  f.value = f.value.replace(/\D/g, '').slice(0, 2);
+  f.classList.remove('bad');
+  const fields = goFields();
+  const next = fields[fields.indexOf(f) + 1];
+  if (f.value.length === 2 && next) { next.focus(); next.select(); }
+});
+$('#goForm').addEventListener('keydown', (e) => {
+  const fields = goFields();
+  const prev = fields[fields.indexOf(e.target) - 1];
+  if (e.key === 'Backspace' && e.target.value === '' && prev) { e.preventDefault(); prev.focus(); }
+});
+$('#goForm').addEventListener('focusin', (e) => e.target.select?.());
 $('#goForm').addEventListener('submit', (e) => {
   e.preventDefault();
-  exec({ type: 'seekText', text: $('#goInput').value });
+  const withHours = !$('#goHField').hidden;
+  if (goFields().every((f) => f.value === '')) return $('#goM').focus();
+  const h = withHours ? Number($('#goH').value) || 0 : 0;
+  const m = Number($('#goM').value) || 0;
+  const sec = Number($('#goS').value) || 0;
+  $('#goM').classList.toggle('bad', withHours && m > 59);
+  $('#goS').classList.toggle('bad', sec > 59);
+  if (sec > 59 || (withHours && m > 59)) return;
+  exec({ type: 'seekTo', t: h * 3600 + m * 60 + sec });
 });
 $('#scrub').addEventListener('input', () => {
   scrubbing = true;
   const v = current();
+  $('#scrub').style.setProperty('--p', `${$('#scrub').value / 10}%`);
   if (v) $('#cur').textContent = fmt(v.start + (v.end - v.start) * ($('#scrub').value / 1000));
 });
 $('#scrub').addEventListener('change', () => {

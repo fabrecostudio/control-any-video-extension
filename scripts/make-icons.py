@@ -1,66 +1,88 @@
-"""Generates icons/icon{16,32,48,128}.png with no dependencies."""
+"""Generates icons/icon{16,32,48,128}.png (prism play mark) with no dependencies."""
+import math
 import struct
 import zlib
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "icons"
-SS = 4  # supersampling
+SS = 6  # supersampling per axis
+
+BG = (17, 17, 19)
+INK = (237, 237, 239)
+SPECTRUM = [(229, 72, 77), (245, 165, 36), (48, 164, 108), (62, 99, 221), (142, 78, 198)]
+
+# Play triangle that works as a prism: rays from the tip split it into
+# a white half (incoming light) and a spectral half (dispersed light).
+TOP, BOT, TIP = (0.31, 0.22), (0.31, 0.78), (0.81, 0.50)
+SPLIT = 0.46
 
 
-def inside_round_rect(x, y, r):
+def round_rect(x, y, r):
     cx = min(max(x, r), 1 - r)
     cy = min(max(y, r), 1 - r)
     return (x - cx) ** 2 + (y - cy) ** 2 <= r * r
 
 
-def inside_triangle(x, y, a, b, c):
-    def s(p, q, r):
-        return (p[0] - r[0]) * (q[1] - r[1]) - (q[0] - r[0]) * (p[1] - r[1])
-    d1, d2, d3 = s((x, y), a, b), s((x, y), b, c), s((x, y), c, a)
-    neg = d1 < 0 or d2 < 0 or d3 < 0
-    pos = d1 > 0 or d2 > 0 or d3 > 0
-    return not (neg and pos)
+def seg_dist(p, a, b):
+    ax, ay = a
+    bx, by = b
+    px, py = p
+    dx, dy = bx - ax, by - ay
+    t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
+    return math.hypot(px - (ax + t * dx), py - (ay + t * dy))
 
 
-def pixel(x, y):
-    if not inside_round_rect(x, y, 0.22):
+def in_tri(p, a, b, c):
+    def s(p1, p2, p3):
+        return (p1[0] - p3[0]) * (p2[1] - p3[1]) - (p2[0] - p3[0]) * (p1[1] - p3[1])
+    d1, d2, d3 = s(p, a, b), s(p, b, c), s(p, c, a)
+    return not ((d1 < 0 or d2 < 0 or d3 < 0) and (d1 > 0 or d2 > 0 or d3 > 0))
+
+
+def spectrum_at(t):
+    t = min(max(t, 0.0), 0.9999) * (len(SPECTRUM) - 1)
+    i = int(t)
+    f = t - i
+    a, b = SPECTRUM[i], SPECTRUM[i + 1]
+    return tuple(round(a[k] + (b[k] - a[k]) * f) for k in range(3))
+
+
+def pixel(x, y, size):
+    if not round_rect(x, y, 0.2):
         return None
-    t = y
-    bg = (int(0x3B + (0x6E - 0x3B) * t), int(0x6F + (0x4B - 0x6F) * t), int(0xF5 + (0xE8 - 0xF5) * t))
-    # play triangle
-    if inside_triangle(x, y, (0.36, 0.22), (0.36, 0.62), (0.70, 0.42)):
-        return (255, 255, 255)
-    # seek bar with knob
-    if 0.74 <= y <= 0.80 and 0.20 <= x <= 0.80:
-        return (255, 255, 255) if x <= 0.58 else (170, 190, 250)
-    if (x - 0.58) ** 2 + (y - 0.77) ** 2 <= 0.075 ** 2:
-        return (255, 255, 255)
-    return bg
+    p = (x, y)
+    if not in_tri(p, TOP, BOT, TIP):
+        return BG
+    # where the ray from the tip through p meets the left edge (0 = top, 1 = bottom)
+    k = (TIP[0] - TOP[0]) / max(TIP[0] - x, 1e-6)
+    ly = TIP[1] + (y - TIP[1]) * k
+    t = (ly - TOP[1]) / (BOT[1] - TOP[1])
+    if t < SPLIT:
+        return INK
+    return spectrum_at((t - SPLIT) / (1 - SPLIT))
 
 
 def render(size):
-    rows = []
     n = size * SS
+    rows = []
     for py in range(size):
         row = bytearray([0])
         for px in range(size):
             acc = [0, 0, 0, 0]
             for sy in range(SS):
                 for sx in range(SS):
-                    c = pixel((px * SS + sx + 0.5) / n, (py * SS + sy + 0.5) / n)
+                    c = pixel((px * SS + sx + 0.5) / n, (py * SS + sy + 0.5) / n, size)
                     if c:
                         acc[0] += c[0]; acc[1] += c[1]; acc[2] += c[2]; acc[3] += 1
-            k = SS * SS
             a = acc[3]
-            row += bytes([acc[0] // a, acc[1] // a, acc[2] // a, 255 * a // k] if a else [0, 0, 0, 0])
+            row += bytes([acc[0] // a, acc[1] // a, acc[2] // a, 255 * a // (SS * SS)] if a else [0, 0, 0, 0])
         rows.append(bytes(row))
-    raw = b"".join(rows)
 
     def chunk(tag, data):
         return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
 
     ihdr = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
-    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(b"".join(rows), 9)) + chunk(b"IEND", b"")
 
 
 if __name__ == "__main__":

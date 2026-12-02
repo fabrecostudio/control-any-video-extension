@@ -74,8 +74,8 @@ check('panel host present', box);
 const keysBefore = await p.evaluate(() => window.__keysSeen || 0);
 // click into time input inside closed shadow root via coordinates: use keyboard focus via Tab instead
 const vbox = await p.locator('#v').boundingBox();
-await p.mouse.click(vbox.x + 60, vbox.y + vbox.height - 30);
-await p.keyboard.type('0:45');
+await p.mouse.click(vbox.x + 78, vbox.y + vbox.height - 35); // "min" field
+await p.keyboard.type('0045'); // 00 min, auto-advances, 45 seg
 await p.keyboard.press('Enter');
 await sleep(1200);
 t = await p.evaluate(() => document.getElementById('v').currentTime);

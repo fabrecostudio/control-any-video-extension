@@ -7,7 +7,7 @@
 </head>
 <body>
   <header>
-    <img src="../icons/icon32.png" alt="" width="20" height="20">
+    <img src="../icons/icon32.png" alt="" width="18" height="18">
     <h1>Control Any Video</h1>
   </header>
 
@@ -16,54 +16,65 @@
   <main id="main" hidden>
     <select id="videos" aria-label="Vídeo" hidden></select>
 
-    <div class="time-row">
-      <span id="cur">0:00</span>
-      <input id="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Posição">
-      <span id="dur">0:00</span>
+    <div class="seekbar">
+      <span id="cur" class="num">0:00</span>
+      <input id="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Posição no vídeo">
+      <span id="dur" class="num end">0:00</span>
     </div>
 
-    <div class="btns">
-      <button data-seek="-30">-30</button>
-      <button data-seek="-10">-10</button>
-      <button data-seek="-5">-5</button>
-      <button id="play" class="play">▶</button>
-      <button data-seek="5">+5</button>
-      <button data-seek="10">+10</button>
-      <button data-seek="30">+30</button>
+    <div class="transport">
+      <button data-seek="-30" title="Voltar 30 segundos">−30</button>
+      <button data-seek="-10" title="Voltar 10 segundos">−10</button>
+      <button data-seek="-5" title="Voltar 5 segundos">−5</button>
+      <button id="play" class="play" title="Reproduzir / pausar"></button>
+      <button data-seek="5" title="Avançar 5 segundos">+5</button>
+      <button data-seek="10" title="Avançar 10 segundos">+10</button>
+      <button data-seek="30" title="Avançar 30 segundos">+30</button>
     </div>
 
-    <form id="goForm" class="go">
-      <input id="goInput" type="text" placeholder="Ir para: 1:23, 90, 1h2m, 50%, +30" autocomplete="off" spellcheck="false">
-      <button type="submit">Ir</button>
+    <form id="goForm" class="go" autocomplete="off">
+      <span class="label">Ir para</span>
+      <span class="field" id="goHField" hidden><input id="goH" inputmode="numeric" maxlength="2" placeholder="0" aria-label="Horas"><span class="unit">h</span></span>
+      <span class="field"><input id="goM" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Minutos"><span class="unit">min</span></span>
+      <span class="field"><input id="goS" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Segundos"><span class="unit">seg</span></span>
+      <button type="submit" class="primary">Ir</button>
     </form>
 
     <div class="rates">
-      <button data-rate="0.5">0.5x</button>
-      <button data-rate="1">1x</button>
-      <button data-rate="1.25">1.25x</button>
-      <button data-rate="1.5">1.5x</button>
-      <button data-rate="2">2x</button>
-      <button data-rate="3">3x</button>
+      <span class="label">Velocidade</span>
+      <div class="seg">
+        <button data-rate="0.5">0.5×</button>
+        <button data-rate="1">1×</button>
+        <button data-rate="1.25">1.25×</button>
+        <button data-rate="1.5">1.5×</button>
+        <button data-rate="2">2×</button>
+        <button data-rate="3">3×</button>
+      </div>
     </div>
 
-    <div class="row">
-      <label class="toggle" title="Faz o site parar de conseguir desfazer seus avanços neste vídeo">
-        <input id="lock" type="checkbox"> Ignorar bloqueio do site
+    <div class="actions">
+      <label class="check" title="Se o site tentar desfazer seus avanços, a extensão ignora">
+        <input id="lock" type="checkbox"> Impedir que o site desfaça os avanços
       </label>
-      <button id="panel" class="wide">Painel na página</button>
+      <button id="panel" class="ghost">Abrir painel na página</button>
     </div>
   </main>
 
   <section class="site">
-    <label class="toggle">
-      <input id="dock" type="checkbox"> Controles fixos ao lado dos vídeos neste site
+    <label class="check">
+      <input id="dock" type="checkbox"> Barra de controles ao lado dos vídeos neste site
     </label>
     <small id="layout"></small>
   </section>
 
   <footer>
-    <span>Atalhos: Alt+Shift+V painel · J/K/L</span>
-    <a href="#" id="shortcuts">Editar</a>
+    <div class="top"><span>Atalhos, sempre com <kbd>Alt</kbd><kbd>Shift</kbd></span><a href="#" id="shortcuts">Editar</a></div>
+    <div class="keys">
+      <span><kbd>V</kbd> painel</span>
+      <span><kbd>J</kbd> −10 s</span>
+      <span><kbd>K</kbd> pausar</span>
+      <span><kbd>L</kbd> +10 s</span>
+    </div>
   </footer>
 
   <script src="popup.js"></script>

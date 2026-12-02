@@ -222,12 +222,12 @@
   function setRate(v, r) {
     r = Math.min(16, Math.max(0.0625, Math.round(r * 100) / 100));
     v.playbackRate = r;
-    toast(v, `Velocidade ${r}x`);
+    toast(v, `Velocidade ${r}×`);
     setTimeout(() => {
       if (Math.abs(v.playbackRate - r) < 0.01) return;
       v.setAttribute(RATE_LOCK, '');
       v.playbackRate = r;
-      toast(v, `Velocidade ${r}x (forçada)`);
+      toast(v, `Velocidade ${r}× (forçada)`);
     }, 400);
   }
 
@@ -348,99 +348,154 @@
   const DOCK_V = { w: 46, h: 206 };
   const DOCK_H = { w: 280, h: 38 };
 
+  const SPECTRUM = '#e5484d, #f5a524, #30a46c, #3e63dd, #8e4ec6';
+
+  const ICON = {
+    play: '<svg viewBox="0 0 16 16"><path d="M5 3.2v9.6L12.6 8z" fill="currentColor"/></svg>',
+    pause: '<svg viewBox="0 0 16 16"><path d="M4.5 3.5h2.2v9H4.5zM9.3 3.5h2.2v9H9.3z" fill="currentColor"/></svg>',
+    prev: '<svg viewBox="0 0 16 16"><path d="M10 4 6 8l4 4" class="s"/></svg>',
+    next: '<svg viewBox="0 0 16 16"><path d="m6 4 4 4-4 4" class="s"/></svg>',
+    lock: '<svg viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1" class="s"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" class="s"/></svg>',
+    unlock: '<svg viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="6.5" rx="1" class="s"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.9-.7" class="s"/></svg>',
+    pip: '<svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1" class="s"/><rect x="8" y="8" width="4.5" height="3.5" fill="currentColor"/></svg>',
+    swap: '<svg viewBox="0 0 16 16"><path d="M3 5.5h9.5M10 3l2.5 2.5L10 8M13 10.5H3.5M6 8l-2.5 2.5L6 13" class="s"/></svg>',
+    close: '<svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" class="s"/></svg>',
+    more: '<svg viewBox="0 0 16 16"><circle cx="3.5" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="12.5" cy="8" r="1.2" fill="currentColor"/></svg>',
+  };
+
   const CSS = `
     :host { all: initial; }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    [hidden] { display: none !important; }
+    svg { width: 16px; height: 16px; display: block; }
+    svg .s { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .surface {
+      color: #ededef; background: rgba(17, 17, 19, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 8px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+    }
+    button {
+      all: unset; cursor: pointer; height: 28px; min-width: 28px; padding: 0 7px; border-radius: 5px;
+      display: inline-flex; align-items: center; justify-content: center;
+      color: #c9c9ce; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums;
+    }
+    button:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+    button:focus-visible { outline: 1px solid rgba(255, 255, 255, 0.6); outline-offset: -1px; }
+    button.on { color: #fff; background: rgba(255, 255, 255, 0.12); }
+    .num { font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
+
     .panel {
-      position: fixed; display: none; flex-direction: column; gap: 6px;
-      padding: 8px 10px; border-radius: 12px; color: #f4f4f5; font-size: 12px; line-height: 1;
-      background: rgba(20, 20, 24, 0.9); backdrop-filter: blur(10px);
-      box-shadow: 0 8px 30px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.08) inset;
-      pointer-events: auto; user-select: none; transition: opacity .15s;
+      position: fixed; display: none; flex-direction: column; gap: 8px; padding: 10px 12px 10px;
+      font-size: 12px; line-height: 1; pointer-events: auto; user-select: none; transition: opacity .15s;
     }
     .panel.open { display: flex; }
-    .panel.dim:not(:hover):not(:focus-within) { opacity: .6; }
-    .row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-    .time { font-variant-numeric: tabular-nums; min-width: 92px; text-align: center; opacity: .9; }
-    button {
-      all: unset; cursor: pointer; padding: 6px 7px; border-radius: 7px; color: inherit; font-size: 12px;
-      background: rgba(255,255,255,.08); font-variant-numeric: tabular-nums; text-align: center; min-width: 22px;
-    }
-    button:hover { background: rgba(255,255,255,.18); }
-    button:focus-visible { outline: 2px solid #5b8cff; }
-    button.on { background: #5b8cff; color: #fff; }
-    .play { min-width: 30px; font-size: 13px; }
+    .panel.dim:not(:hover):not(:focus-within) { opacity: .85; }
+    .row { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
     .sep { flex: 1; }
-    input.go {
-      all: unset; width: 70px; padding: 6px 7px; border-radius: 7px; background: rgba(255,255,255,.1);
-      color: #fff; font-size: 12px; font-variant-numeric: tabular-nums;
+    .div { width: 1px; height: 16px; background: rgba(255, 255, 255, 0.1); margin: 0 6px; }
+    .seekbar { display: flex; align-items: center; gap: 10px; }
+    .seekbar .num { color: #a1a1a8; min-width: 38px; }
+    .seekbar .num.end { text-align: right; }
+    .play { color: #fff; }
+    .muted { color: #8a8a91; }
+
+    input.scrub {
+      -webkit-appearance: none; appearance: none; flex: 1; height: 16px; margin: 0; background: transparent; cursor: pointer;
+      --p: 0%;
     }
-    input.go::placeholder { color: rgba(255,255,255,.45); }
-    input.go:focus { outline: 2px solid #5b8cff; }
-    input.scrub { width: 100%; margin: 0; accent-color: #5b8cff; cursor: pointer; height: 14px; }
-    .rate { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
+    input.scrub::-webkit-slider-runnable-track {
+      height: 3px; border-radius: 2px;
+      background: linear-gradient(90deg, transparent var(--p), rgba(255,255,255,.14) var(--p)), linear-gradient(90deg, ${SPECTRUM});
+    }
+    input.scrub::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 11px; height: 11px; margin-top: -4px; border-radius: 50%; background: #fff; border: 0;
+    }
+    input.scrub:focus { outline: none; }
+
+    .go { display: flex; align-items: center; gap: 6px; color: #8a8a91; }
+    .go .field { display: inline-flex; align-items: center; gap: 4px; }
+    .go input {
+      all: unset; width: 26px; height: 26px; text-align: center; border-radius: 5px; color: #fff; font-size: 13px;
+      font-variant-numeric: tabular-nums; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .go input::placeholder { color: #5c5c63; }
+    .go input:focus { border-color: rgba(255, 255, 255, 0.5); }
+    .go input.bad { border-color: #e5484d; }
+    .go .unit { font-size: 11px; }
+    .go button.goBtn { color: #111113; background: #ededef; padding: 0 12px; margin-left: 2px; }
+    .go button.goBtn:hover { background: #fff; }
+    .rate { min-width: 40px; }
+
     .toast {
-      position: fixed; display: none; padding: 8px 12px; border-radius: 8px; font-size: 13px; color: #fff;
-      background: rgba(20,20,24,.9); box-shadow: 0 4px 16px rgba(0,0,0,.4); pointer-events: none;
+      position: fixed; display: none; padding: 7px 11px; font-size: 12px; pointer-events: none;
       transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums;
     }
     .toast.show { display: block; }
-    .hl { position: fixed; display: none; border: 3px solid #5b8cff; border-radius: 6px; pointer-events: none;
-      box-shadow: 0 0 0 9999px rgba(0,0,0,.25); }
+    .hl { position: fixed; display: none; border: 1.5px solid rgba(255, 255, 255, 0.85); border-radius: 3px; pointer-events: none; }
     .hl.show { display: block; }
+
     .dock {
-      position: fixed; display: none; gap: 4px; padding: 6px; border-radius: 12px; color: #f4f4f5;
-      background: rgba(20, 20, 24, 0.86); backdrop-filter: blur(8px); pointer-events: auto; user-select: none;
-      box-shadow: 0 4px 18px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.1) inset; align-items: center;
+      position: fixed; display: none; gap: 2px; padding: 5px; align-items: center;
+      pointer-events: auto; user-select: none;
     }
     .dock.show { display: flex; }
     .dock.v { flex-direction: column; width: ${DOCK_V.w}px; height: ${DOCK_V.h}px; }
     .dock.h { flex-direction: row; width: ${DOCK_H.w}px; height: ${DOCK_H.h}px; }
-    .dock button { width: 34px; height: 26px; padding: 0; min-width: 0; font-size: 11px; line-height: 26px; flex: none; }
-    .dock .dt { font-size: 10px; line-height: 14px; opacity: .85; font-variant-numeric: tabular-nums; text-align: center; flex: none; }
-    .dock.v .dt { width: 34px; }
+    .dock button { width: 34px; height: 26px; padding: 0; min-width: 0; font-size: 11px; flex: none; }
+    .dock .dt { font-size: 10px; line-height: 14px; color: #a1a1a8; font-variant-numeric: tabular-nums; text-align: center; flex: none; }
+    .dock .line { flex: none; border-radius: 1px; background: linear-gradient(90deg, ${SPECTRUM}); opacity: .9; }
+    .dock.v .dt { width: 34px; margin-bottom: 2px; }
+    .dock.v .line { width: 20px; height: 2px; margin: 0 0 4px; }
     .dock.h .dt { width: 40px; }
+    .dock.h .line { width: 2px; height: 18px; margin: 0 4px; background: linear-gradient(180deg, ${SPECTRUM}); }
   `;
 
   const DOCK_HTML = `
     <span class="dt">0:00</span>
-    <button data-a="seek" data-s="-10" title="Voltar 10s">-10</button>
-    <button data-a="seek" data-s="-5" title="Voltar 5s">-5</button>
-    <button class="dp" data-a="toggle" title="Play/pause">▶</button>
-    <button data-a="seek" data-s="5" title="Avançar 5s">+5</button>
-    <button data-a="seek" data-s="10" title="Avançar 10s">+10</button>
-    <button data-a="more" title="Mais controles: ir para um tempo, velocidade...">⋯</button>
+    <span class="line"></span>
+    <button data-a="seek" data-s="-10" title="Voltar 10 segundos">−10</button>
+    <button data-a="seek" data-s="-5" title="Voltar 5 segundos">−5</button>
+    <button class="dp play" data-a="toggle" title="Reproduzir / pausar">${ICON.play}</button>
+    <button data-a="seek" data-s="5" title="Avançar 5 segundos">+5</button>
+    <button data-a="seek" data-s="10" title="Avançar 10 segundos">+10</button>
+    <button data-a="more" title="Mais controles: ir para um tempo exato, velocidade">${ICON.more}</button>
   `;
 
   const PANEL_HTML = `
-    <div class="row">
-      <input class="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Posição">
+    <div class="seekbar">
+      <span class="num cur">0:00</span>
+      <input class="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Posição no vídeo">
+      <span class="num end dur">0:00</span>
     </div>
     <div class="row">
-      <button data-a="seek" data-s="-30" title="Voltar 30s">-30</button>
-      <button data-a="seek" data-s="-10" title="Voltar 10s (Alt+Shift+J)">-10</button>
-      <button data-a="seek" data-s="-5" title="Voltar 5s (←)">-5</button>
-      <button data-a="frame" data-d="-1" title="Quadro anterior (,)">‹</button>
-      <button class="play" data-a="toggle" title="Play/pause (Alt+Shift+K)">▶</button>
-      <button data-a="frame" data-d="1" title="Próximo quadro (.)">›</button>
-      <button data-a="seek" data-s="5" title="Avançar 5s (→)">+5</button>
-      <button data-a="seek" data-s="10" title="Avançar 10s (Alt+Shift+L)">+10</button>
-      <button data-a="seek" data-s="30" title="Avançar 30s">+30</button>
-      <span class="time">0:00 / 0:00</span>
-    </div>
-    <div class="row">
-      <input class="go" type="text" placeholder="1:23 / 50%" spellcheck="false" autocomplete="off" aria-label="Ir para">
-      <button data-a="go" title="Ir para o tempo digitado">Ir</button>
+      <button data-a="seek" data-s="-30" title="Voltar 30 segundos">−30</button>
+      <button data-a="seek" data-s="-10" title="Voltar 10 segundos (J)">−10</button>
+      <button data-a="seek" data-s="-5" title="Voltar 5 segundos (←)">−5</button>
+      <button data-a="frame" data-d="-1" title="Quadro anterior (,)">${ICON.prev}</button>
+      <button class="play" data-a="toggle" title="Reproduzir / pausar (K)">${ICON.play}</button>
+      <button data-a="frame" data-d="1" title="Próximo quadro (.)">${ICON.next}</button>
+      <button data-a="seek" data-s="5" title="Avançar 5 segundos (→)">+5</button>
+      <button data-a="seek" data-s="10" title="Avançar 10 segundos (L)">+10</button>
+      <button data-a="seek" data-s="30" title="Avançar 30 segundos">+30</button>
       <span class="sep"></span>
+      <button data-a="lock" title="Impedir que o site desfaça seus avanços">${ICON.unlock}</button>
+      <button data-a="pip" title="Picture-in-picture">${ICON.pip}</button>
+      <button data-a="next" title="Controlar outro vídeo da página">${ICON.swap}</button>
+      <button data-a="close" title="Fechar (Esc)">${ICON.close}</button>
+    </div>
+    <div class="row">
+      <form class="go" autocomplete="off">
+        <span>Ir para</span>
+        <span class="field fh" hidden><input data-u="h" inputmode="numeric" maxlength="2" placeholder="0" aria-label="Horas"><span class="unit">h</span></span>
+        <span class="field"><input data-u="m" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Minutos"><span class="unit">min</span></span>
+        <span class="field"><input data-u="s" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Segundos"><span class="unit">seg</span></span>
+        <button type="submit" class="goBtn">Ir</button>
+      </form>
+      <span class="sep"></span>
+      <span class="muted">Velocidade</span>
       <button data-a="rate" data-d="-1" title="Mais lento (&lt;)">−</button>
-      <span class="rate">1x</span>
+      <button class="rate num" data-a="rate1" title="Voltar para 1×">1×</button>
       <button data-a="rate" data-d="1" title="Mais rápido (&gt;)">+</button>
-      <button data-a="rate1" title="Velocidade normal">1x</button>
-      <span class="sep"></span>
-      <button data-a="lock" title="Ignorar bloqueios do site para este vídeo">🔓</button>
-      <button data-a="pip" title="Picture-in-picture">⧉</button>
-      <button data-a="next" title="Trocar de vídeo">⇄</button>
-      <button data-a="close" title="Fechar (Esc)">✕</button>
     </div>
   `;
 
@@ -454,17 +509,22 @@
       ].map((d) => `${d} !important`).join(';'));
       if ('popover' in HTMLElement.prototype) host.popover = 'manual';
       shadowRoot = host.attachShadow({ mode: 'closed' });
-      shadowRoot.innerHTML = `<style>${CSS}</style><div class="hl"></div><div class="docks"></div><div class="toast"></div><div class="panel dim">${PANEL_HTML}</div>`;
+      shadowRoot.innerHTML = `<style>${CSS}</style><div class="hl"></div><div class="docks"></div><div class="toast surface"></div><div class="panel surface dim">${PANEL_HTML}</div>`;
       ui = {
         docks: shadowRoot.querySelector('.docks'),
         panel: shadowRoot.querySelector('.panel'),
         toast: shadowRoot.querySelector('.toast'),
         hl: shadowRoot.querySelector('.hl'),
         scrub: shadowRoot.querySelector('.scrub'),
-        time: shadowRoot.querySelector('.time'),
-        play: shadowRoot.querySelector('.play'),
+        cur: shadowRoot.querySelector('.cur'),
+        dur: shadowRoot.querySelector('.dur'),
+        play: shadowRoot.querySelector('.panel .play'),
         rate: shadowRoot.querySelector('.rate'),
         go: shadowRoot.querySelector('.go'),
+        goH: shadowRoot.querySelector('.go [data-u="h"]'),
+        goM: shadowRoot.querySelector('.go [data-u="m"]'),
+        goS: shadowRoot.querySelector('.go [data-u="s"]'),
+        goHField: shadowRoot.querySelector('.go .fh'),
         lock: shadowRoot.querySelector('[data-a="lock"]'),
       };
       wirePanel();
@@ -516,8 +576,12 @@
     const el = shadowRoot.activeElement;
     const v = panelVideo?.deref();
     if (e.key === 'Escape') { e.preventDefault(); togglePanel(false); return; }
-    if (el === ui.go) {
-      if (e.key === 'Enter') { e.preventDefault(); submitGo(); }
+    if (el?.closest?.('.go')) {
+      if (e.key === 'Backspace' && el.value === '' && el.dataset.u) {
+        const fields = goFields();
+        const prev = fields[fields.indexOf(el) - 1];
+        if (prev) { e.preventDefault(); prev.focus(); }
+      }
       return;
     }
     if (!v) return;
@@ -538,13 +602,40 @@
     if (fn && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); fn(); }
   }
 
+  const goFields = () => [ui.goHField.hidden ? null : ui.goH, ui.goM, ui.goS].filter(Boolean);
+
   function submitGo() {
     const v = panelVideo?.deref();
     if (!v) return;
-    exec({ type: 'seekText', text: ui.go.value, id: idOf(v) });
+    const withHours = !ui.goHField.hidden;
+    if (goFields().every((f) => f.value === '')) {
+      ui.goM.focus();
+      toast(v, 'Digite os minutos e os segundos');
+      return;
+    }
+    const h = withHours ? Number(ui.goH.value) || 0 : 0;
+    const m = Number(ui.goM.value) || 0;
+    const sec = Number(ui.goS.value) || 0;
+    ui.goM.classList.toggle('bad', withHours && m > 59);
+    ui.goS.classList.toggle('bad', sec > 59);
+    if (sec > 59 || (withHours && m > 59)) {
+      toast(v, 'Minutos e segundos vão de 0 a 59');
+      return;
+    }
+    seekTo(v, h * 3600 + m * 60 + sec);
   }
 
   function wirePanel() {
+    ui.go.addEventListener('submit', (e) => { e.preventDefault(); submitGo(); });
+    ui.go.addEventListener('input', (e) => {
+      const f = e.target;
+      f.value = f.value.replace(/\D/g, '').slice(0, 2);
+      f.classList.remove('bad');
+      const fields = goFields();
+      const next = fields[fields.indexOf(f) + 1];
+      if (f.value.length === 2 && next) { next.focus(); next.select(); }
+    });
+    ui.go.addEventListener('focusin', (e) => e.target.select?.());
     const stop = (e) => e.stopPropagation();
     for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'wheel', 'touchstart', 'touchend']) {
       ui.panel.addEventListener(t, stop);
@@ -556,7 +647,6 @@
       const a = b.dataset.a;
       if (a === 'close') return togglePanel(false);
       if (a === 'next') return cycleVideo();
-      if (a === 'go') return submitGo();
       if (!v) return;
       if (a === 'seek') seekTo(v, v.currentTime + Number(b.dataset.s));
       else if (a === 'frame') exec({ type: 'frame', dir: Number(b.dataset.d), id: idOf(v) });
@@ -579,7 +669,7 @@
       if (!v) return;
       scrubbing = true;
       const t = scrubTime(v);
-      ui.time.textContent = `${fmt(t)} / ${fmt(range(v)[1])}`;
+      ui.cur.textContent = fmt(t);
       const now = performance.now();
       if (now - lastScrubSeek > 200) {
         lastScrubSeek = now;
@@ -592,6 +682,12 @@
       if (v) seekTo(v, scrubTime(v));
     });
     ui.scrub.addEventListener('keydown', (e) => e.preventDefault());
+  }
+
+  function setIcon(btn, name) {
+    if (btn.dataset.icon === name) return;
+    btn.dataset.icon = name;
+    btn.innerHTML = ICON[name];
   }
 
   function cycleVideo() {
@@ -691,13 +787,16 @@
     }
     const [lo, hi] = range(v);
     if (!scrubbing) {
-      ui.time.textContent = `${fmt(v.currentTime)} / ${fmt(hi)}`;
+      ui.cur.textContent = fmt(v.currentTime);
       ui.scrub.value = String(hi > lo ? Math.round(((v.currentTime - lo) / (hi - lo)) * 1000) : 0);
     }
-    ui.play.textContent = v.paused || v.ended ? '▶' : '❚❚';
-    ui.rate.textContent = `${Math.round(v.playbackRate * 100) / 100}x`;
+    ui.scrub.style.setProperty('--p', `${Number(ui.scrub.value) / 10}%`);
+    ui.dur.textContent = Number.isFinite(v.duration) ? fmt(hi) : 'ao vivo';
+    ui.goHField.hidden = !(hi >= 3600);
+    setIcon(ui.play, v.paused || v.ended ? 'play' : 'pause');
+    ui.rate.textContent = `${Math.round(v.playbackRate * 100) / 100}×`;
     const locked = v.hasAttribute(TIME_LOCK);
-    ui.lock.textContent = locked ? '🔒' : '🔓';
+    setIcon(ui.lock, locked ? 'lock' : 'unlock');
     ui.lock.classList.toggle('on', locked);
 
     const r = v.getBoundingClientRect();
@@ -912,7 +1011,7 @@
       if (!d.el || d.orient !== box.orient) {
         d.el?.remove();
         d.el = document.createElement('div');
-        d.el.className = `dock ${box.orient}`;
+        d.el.className = `dock surface ${box.orient}`;
         d.el.dataset.id = String(d.id);
         d.el.innerHTML = DOCK_HTML;
         d.orient = box.orient;
@@ -923,9 +1022,7 @@
       const t = fmt(v.currentTime);
       const dt = d.el.firstElementChild;
       if (dt.textContent !== t) dt.textContent = t;
-      const play = v.paused || v.ended ? '▶' : '❚❚';
-      const btn = d.el.querySelector('.dp');
-      if (btn.textContent !== play) btn.textContent = play;
+      setIcon(d.el.querySelector('.dp'), v.paused || v.ended ? 'play' : 'pause');
       if (!d.shown) { d.shown = true; d.el.classList.add('show'); }
     }
     if (!anyDockShown()) maybeHideHost();

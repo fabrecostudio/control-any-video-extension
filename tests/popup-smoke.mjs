@@ -21,7 +21,8 @@ await popup.addInitScript(() => {
 await popup.goto(`chrome-extension://${extId}/src/popup.html`);
 await popup.waitForSelector('#main:not([hidden])', { timeout: 5000 });
 await popup.click('[data-seek="30"]');
-await popup.fill('#goInput', '1:10');
+await popup.fill('#goM', '1');
+await popup.fill('#goS', '10');
 await popup.click('#goForm button');
 await new Promise((r) => setTimeout(r, 2000));
 const t = await page.evaluate(() => document.getElementById('v').currentTime);

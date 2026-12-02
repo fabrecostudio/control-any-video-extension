@@ -2,6 +2,10 @@
 
 Extensão para Chrome, Edge, Brave, Opera e qualquer navegador Chromium (Manifest V3, versão 114 ou mais nova). Ela deixa você avançar, voltar e pular para o ponto exato de qualquer `<video>` da página, inclusive no Instagram, em players sem controles e em sites que bloqueiam o avanço.
 
+## Identidade visual
+
+O logo é um triângulo de play que funciona como prisma: a metade de cima é a luz branca e a de baixo se abre no espectro. A interface é neutra (grafite e branco), e o espectro aparece só na marca, na barra de progresso e num traço fino da barra lateral. Para regenerar os ícones, rode `npm run icons`.
+
 ## Instalação (modo desenvolvedor)
 
 1. Clone o repositório.
@@ -15,7 +19,7 @@ As abas que já estavam abertas recebem a extensão na hora, sem precisar recarr
 
 ### Controles fixos ao lado do vídeo
 
-Cada vídeo da página ganha uma barrinha com o tempo atual, `-10`, `-5`, play/pause, `+5`, `+10` e `⋯` (abre o painel completo). A posição depende do site:
+Cada vídeo da página ganha uma barrinha com o tempo atual, `−10`, `−5`, play/pause, `+5`, `+10` e o botão de três pontos (abre o painel completo). A posição depende do site:
 
 | Site | Onde fica |
 | --- | --- |
@@ -49,9 +53,9 @@ Com o painel aberto e focado:
 - `<` / `>` mudam a velocidade, e `M` liga/desliga o som
 - `Esc` fecha o painel
 
-O campo **Ir para** aceita `83`, `1:23`, `1:02:03`, `1h2m3s`, `90s`, `2min`, `50%`, `+30` e `-1:00`.
+Para ir a um ponto exato, use **Ir para**: digite os minutos e os segundos nas caixas `min` e `seg` e aperte Enter ou **Ir**. Em vídeos com mais de uma hora aparece também a caixa `h`. Ao digitar dois números, o cursor pula sozinho para a caixa seguinte.
 
-Se houver vários vídeos na página, use o botão **⇄** do painel ou a lista no popup para escolher. Para mudar os atalhos, vá em `chrome://extensions/shortcuts`. Também dá para definir atalhos para aumentar e diminuir a velocidade.
+Se houver vários vídeos na página, use o botão de trocar vídeo (setas) do painel ou a lista no popup para escolher. Para mudar os atalhos, vá em `chrome://extensions/shortcuts`. Também dá para definir atalhos para aumentar e diminuir a velocidade.
 
 ## Como passa pelos bloqueios
 
@@ -63,9 +67,9 @@ Se houver vários vídeos na página, use o botão **⇄** do painel ou a lista 
 | Força a velocidade em 1x | O mesmo mecanismo, aplicado a `playbackRate` |
 | Rouba as teclas digitadas | As teclas digitadas no painel não chegam aos listeners da página |
 | Vídeo em shadow DOM fechado ou iframe de outro domínio | Procura em shadow roots fechados (`chrome.dom.openOrClosedShadowRoot`) e roda em todos os frames |
-| Bloqueia picture-in-picture | Remove `disablePictureInPicture` (botão ⧉ do painel) |
+| Bloqueia picture-in-picture | Remove `disablePictureInPicture` (botão picture-in-picture do painel) |
 
-O cadeado 🔒 no painel ou no popup mostra se o vídeo está travado e permite ligar ou desligar a trava manualmente. Com a trava ligada, os controles do próprio site também não conseguem mudar o tempo; desligue-a se quiser voltar a usá-los.
+O cadeado no painel (ou a opção "Impedir que o site desfaça os avanços" no popup) mostra se o vídeo está travado e permite ligar ou desligar a trava manualmente. Com a trava ligada, os controles do próprio site também não conseguem mudar o tempo; desligue-a se quiser voltar a usá-los.
 
 ### Limitações
 
