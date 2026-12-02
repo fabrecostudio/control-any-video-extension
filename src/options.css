@@ -80,3 +80,6 @@ button:hover { background: var(--hover); }
 }
 .sites li.none { color: var(--muted); }
 .sites button { margin: 0; height: 28px; font-size: 12px; }
+
+.credits { display: flex; flex-wrap: wrap; gap: 6px 20px; padding-top: 20px; color: var(--muted); font-size: 12px; }
+.credits a { color: var(--soft); }

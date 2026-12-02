@@ -5,6 +5,9 @@
 
   const MESSAGES = {
     en: {
+      optMadeBy: 'Made by',
+      optPrivacy: 'Privacy',
+      optSource: 'Source code',
       position: 'Position in video',
       back30: 'Back 30 seconds',
       back10: 'Back 10 seconds · J',
@@ -89,6 +92,9 @@
       tpl_default: 'Default',
     },
     pt: {
+      optMadeBy: 'Feito pela',
+      optPrivacy: 'Privacidade',
+      optSource: 'Código-fonte',
       position: 'Posição no vídeo',
       back30: 'Voltar 30 segundos',
       back10: 'Voltar 10 segundos · J',
@@ -173,6 +179,9 @@
       tpl_default: 'Padrão',
     },
     es: {
+      optMadeBy: 'Hecho por',
+      optPrivacy: 'Privacidad',
+      optSource: 'Código fuente',
       position: 'Posición en el video',
       back30: 'Retroceder 30 segundos',
       back10: 'Retroceder 10 segundos · J',

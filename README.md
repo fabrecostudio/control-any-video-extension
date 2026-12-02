@@ -1,135 +1,153 @@
 # Control Any Video
 
-Extensão para Chrome, Edge, Brave, Opera e qualquer navegador Chromium (Manifest V3, versão 114 ou mais nova). Ela deixa você avançar, voltar e pular para o ponto exato de qualquer `<video>` da página, inclusive no Instagram, em players sem controles e em sites que bloqueiam o avanço.
+**English** · [Português](README.pt-BR.md)
 
-## Identidade visual
+A browser extension for Chrome, Edge, Brave, Opera and other Chromium browsers (Manifest V3, version 114 or later). It lets you skip forward, go back and jump to an exact time on any `<video>` on a page, including Instagram, players without controls and sites that block seeking.
 
-O logo é um triângulo de play que funciona como prisma: a metade de cima é a luz branca e a de baixo se abre no espectro. A interface é neutra (grafite e branco), e o espectro aparece só na marca, na barra de progresso e num traço fino da barra lateral. Para regenerar os ícones, rode `npm run icons`.
+Made by [Fabreco Studio](https://fabreco.studio/en/products/control-any-video). Open source under the [MIT license](LICENSE).
 
-## Instalação (modo desenvolvedor)
+## Install (developer mode)
 
-1. Clone o repositório.
-2. Abra `chrome://extensions` (no Edge: `edge://extensions`).
-3. Ligue o **Modo do desenvolvedor**.
-4. Clique em **Carregar sem compactação** e selecione a pasta do repositório.
+1. Clone the repository.
+2. Open `chrome://extensions` (Edge: `edge://extensions`).
+3. Turn on **Developer mode**.
+4. Click **Load unpacked** and pick the repository folder.
 
-As abas que já estavam abertas recebem a extensão na hora, sem precisar recarregar.
+Tabs that were already open get the extension right away, without reloading.
 
-## Como usar
+## Usage
 
-### Controles fixos ao lado do vídeo
+### Control bar beside the video
 
-Cada vídeo da página ganha uma barrinha com o tempo atual, `−10`, `−5`, play/pause, `+5`, `+10` e o botão de três pontos (abre o painel completo). A posição depende do site:
+Every video gets a small bar with the current time, `−10`, `−5`, play/pause, `+5`, `+10` and a "more" button that opens the full panel. Where it goes depends on the site:
 
-| Site | Onde fica |
+| Site | Position |
 | --- | --- |
-| Instagram (feed) | à direita do post, sempre visível |
-| Instagram (Reels, Stories, post aberto) | à esquerda do vídeo, porque os botões do próprio Instagram ficam à direita |
-| TikTok, Kwai, Facebook Reels, YouTube Shorts | à esquerda do vídeo |
-| Facebook (feed) | à direita do post |
-| YouTube (vídeo normal) | sem barra, porque o player já tem bons controles (painel e atalhos continuam funcionando) |
-| Outros sites | dentro do vídeo, na borda esquerda, aparecendo quando o mouse passa por cima |
+| Instagram (feed) | right of the post, always visible |
+| Instagram (Reels, Stories, open post) | left of the video, since Instagram's own buttons are on the right |
+| TikTok, Kwai, Facebook Reels, YouTube Shorts | left of the video |
+| Facebook (feed) | right of the post |
+| YouTube (regular videos) | no bar, the player already has good controls (panel and shortcuts still work) |
+| Any other site | inside the video, on its left edge, shown on hover |
 
-Antes de colocar a barra do lado de fora, a extensão confere se aquele espaço está vazio na tela. Se houver texto, botão ou imagem ali (janela estreita, por exemplo), ela tenta a próxima posição do template e, no fim, coloca a barra dentro do vídeo. A barra some quando o vídeo está coberto (comentários abertos, modal) ou fora da área visível de um carrossel.
+Before placing the bar outside the video, the extension checks that the spot is empty. If there is text, a button or an image there (for example in a narrow window), it tries the template's next position and finally falls back to inside the video. The bar hides when the video is covered (comments, dialogs) or scrolled out of view in a carousel.
 
-Os templates ficam em `src/templates.js`. Para adicionar um site, inclua uma entrada com `host`, `path` (opcional) e a ordem de preferência em `place` (`left`, `right`, `below`, `inside`).
+Templates live in `src/templates.js`. To add a site, add an entry with `host`, an optional `path` and the preferred order in `place` (`left`, `right`, `below`, `inside`).
 
-No popup dá para desligar a barra fixa por site.
+The bar can be turned off per site from the popup.
 
-### Barra de progresso
+### Progress bar
 
-Em sites cujo player não mostra a barra de progresso (Instagram, Facebook Reels, Kwai), a extensão desenha uma linha fina na parte de baixo do vídeo. Ela engrossa quando o mouse passa pelo vídeo e mostra o tempo do ponto sob o cursor; clique para pular ou arraste para procurar. Os sites com essa barra são marcados com `seekbar: true` em `src/templates.js`.
+On sites whose player has no progress bar (Instagram, Facebook Reels, Kwai), the extension draws a thin line along the bottom of the video. It grows when you point at the video and shows the time under the cursor; click to jump or drag to scrub. These sites are marked with `seekbar: true` in `src/templates.js`.
 
-### Atalhos e painel
+### Shortcuts and panel
 
-| Ação | Como |
+| Action | How |
 | --- | --- |
-| Abrir o painel sobre o vídeo | `Alt+Shift+V` (no Mac: `Option+Shift+V`) |
-| Voltar / avançar 10s | `Alt+Shift+J` / `Alt+Shift+L` |
+| Open the panel over the video | `Alt+Shift+V` (Mac: `Option+Shift+V`) |
+| Back / forward 10 s | `Alt+Shift+J` / `Alt+Shift+L` |
 | Play / pause | `Alt+Shift+K` |
-| Mais controles | clique no ícone da extensão |
+| More controls | click the extension icon |
 
-Com o painel aberto e focado:
+With the panel open and focused:
 
-- `←` / `→` voltam ou avançam 5s; com `Shift`, 1s
-- `J` / `L` voltam ou avançam 10s, e `K` ou `Espaço` faz play/pause
-- `,` / `.` andam um quadro para trás ou para frente
-- `<` / `>` mudam a velocidade (ou clique no valor da velocidade para escolher direto na lista), e `M` liga/desliga o som
-- `Esc` fecha o painel
+- `←` / `→` go back or forward 5 s; with `Shift`, 1 s
+- `J` / `L` go back or forward 10 s; `K` or `Space` plays/pauses
+- `,` / `.` step one frame back or forward
+- `<` / `>` change speed (or click the speed value to pick from the list); `M` toggles mute
+- `Esc` closes the panel
 
-Para ir a um ponto exato, use **Ir para**: digite os minutos e os segundos nas caixas `min` e `seg` e aperte Enter ou **Ir**. Em vídeos com mais de uma hora aparece também a caixa `h`. Ao digitar dois números, o cursor pula sozinho para a caixa seguinte.
+To jump to an exact time, use **Go to**: type the minutes and seconds in the `min` and `sec` boxes and press Enter or **Go**. Videos longer than an hour also get an `h` box. After two digits the cursor moves to the next box.
 
-Se houver vários vídeos na página, use o botão de trocar vídeo (setas) do painel ou a lista no popup para escolher. Para mudar os atalhos, vá em `chrome://extensions/shortcuts`. Também dá para definir atalhos para aumentar e diminuir a velocidade.
+With several videos on a page, use the panel's swap button or the popup's video list. Shortcuts can be changed at `chrome://extensions/shortcuts`, where you can also assign keys to speed up and slow down.
 
-## Idiomas e configurações
+## Languages and settings
 
-A interface está em inglês, português e espanhol. Por padrão, o idioma segue o do navegador e, se não for nenhum desses três, a extensão usa inglês. Na página de configurações (ícone no canto do popup ou "Opções" em `chrome://extensions`) dá para:
+The interface is available in English, Portuguese and Spanish. It follows the browser language and falls back to English. The settings page (icon in the popup corner, or "Extension options" in `chrome://extensions`) lets you:
 
-- escolher o idioma manualmente;
-- ligar ou desligar a barra de controles e a barra de progresso em todos os sites;
-- religar os sites em que a barra foi desligada pelo popup;
-- abrir a página de atalhos do navegador.
+- pick the language manually;
+- turn the control bar and the progress bar on or off everywhere;
+- turn the bar back on for sites where you switched it off from the popup;
+- open the browser's shortcuts page.
 
-## Como passa pelos bloqueios
+## How it gets past restrictions
 
-| Bloqueio do site | O que a extensão faz |
+| What the site does | What the extension does |
 | --- | --- |
-| Esconde os controles ou cobre o vídeo com uma camada | Coloca o próprio painel na *top layer* do navegador, acima de tudo, inclusive em tela cheia |
-| Sobrescreve `currentTime` / `playbackRate` via JavaScript | Faz o seek a partir do *isolated world* da extensão, que usa os setters nativos e não passa pelas alterações da página |
-| Desfaz o avanço (listeners de `seeking`/`timeupdate`) | Percebe que o tempo voltou, marca o vídeo como travado e repete o seek. A partir daí, o `guard.js` (que roda antes de qualquer script da página) ignora as tentativas da página de mudar o tempo ou a velocidade |
-| Força a velocidade em 1x | O mesmo mecanismo, aplicado a `playbackRate` |
-| Rouba as teclas digitadas | As teclas digitadas no painel não chegam aos listeners da página |
-| Vídeo em shadow DOM fechado ou iframe de outro domínio | Procura em shadow roots fechados (`chrome.dom.openOrClosedShadowRoot`) e roda em todos os frames |
-| Bloqueia picture-in-picture | Remove `disablePictureInPicture` (botão picture-in-picture do painel) |
+| Hides the controls or covers the video with a layer | Draws its own UI in the browser's *top layer*, above everything, including fullscreen |
+| Overrides `currentTime` / `playbackRate` in JavaScript | Seeks from the extension's *isolated world*, which uses the native setters and never goes through the page's overrides |
+| Undoes the seek (`seeking`/`timeupdate` listeners) | Notices the time went back, marks the video as locked and seeks again. From then on `guard.js`, which runs before any page script, ignores the page's attempts to change time or speed |
+| Forces 1× speed | Same mechanism, applied to `playbackRate` |
+| Steals key presses | Keys typed in the panel never reach the page's listeners |
+| Puts the video in a closed shadow DOM or a cross-origin iframe | Searches closed shadow roots (`chrome.dom.openOrClosedShadowRoot`) and runs in every frame |
+| Blocks picture-in-picture | Removes `disablePictureInPicture` (panel's picture-in-picture button) |
 
-O cadeado no painel (ou a opção "Impedir que o site desfaça os avanços" no popup) mostra se o vídeo está travado e permite ligar ou desligar a trava manualmente. Com a trava ligada, os controles do próprio site também não conseguem mudar o tempo; desligue-a se quiser voltar a usá-los.
+If you seek with the site's own controls right after using the extension, that is treated as your choice, not as the site undoing the seek.
 
-### Limitações
+The lock in the panel (or "Stop the site from undoing skips" in the popup) shows whether the video is locked and lets you toggle it. While locked, the site's own controls can't change the time either; unlock to use them again.
 
-- Players que não usam `<video>` (canvas/WebGL) não são controláveis.
-- Se o servidor não aceita *range requests* e o trecho ainda não foi baixado, não há como pular para ele.
-- Em players com DRM (Netflix e similares), mudar o tempo por fora pode fazer o player mostrar erro.
-- Se o site recarregar o vídeo (trocando o `src`) para impedir o avanço, a extensão avisa, mas não consegue impedir.
-- Páginas internas do navegador (`chrome://`, loja de extensões) não aceitam extensões.
+### Limitations
 
-## Desenvolvimento
+- Players that don't use `<video>` (canvas/WebGL) can't be controlled.
+- If the server doesn't support range requests and a part hasn't been downloaded yet, there's no way to jump to it.
+- DRM players (Netflix and similar) may show an error when the time is changed from outside.
+- If the site reloads the video (swapping its `src`) to prevent skipping, the extension tells you but can't stop it.
+- Browser pages (`chrome://`, extension stores) don't allow extensions.
+
+## Development
 
 ```
-src/i18n.js        # textos em inglês, português e espanhol
-src/templates.js   # posição da barra fixa e barra de progresso por site
-src/guard.js       # MAIN world, document_start: trava as escritas da página quando o vídeo está marcado
-src/content.js     # isolated world: encontra vídeos, seek/velocidade, barra fixa, painel e toasts
-src/background.js  # atalhos globais: escolhe o frame com o vídeo mais relevante
-src/popup.*        # popup da extensão
-src/options.*      # página de configurações
-src/tips.js        # tooltips rápidos das páginas da extensão
-src/util.js        # funções puras (tempo, velocidade, validação), cobertas por testes unitários
-_locales/          # nome, descrição e atalhos traduzidos (manifest)
+src/util.js        # pure helpers (time, speed, validation), unit-tested
+src/i18n.js        # English, Portuguese and Spanish strings
+src/templates.js   # per-site placement of the control bar and progress bar
+src/guard.js       # MAIN world, document_start: blocks page writes to locked videos
+src/content.js     # isolated world: finds videos, seek/speed, control bar, panel, toasts
+src/background.js  # keyboard shortcuts: picks the frame with the most relevant video
+src/popup.*        # toolbar popup
+src/options.*      # settings page
+src/tips.js        # fast tooltips for extension pages
+_locales/          # translated name, description and shortcut labels (manifest)
 ```
 
-### Testes
+### Tests
 
 ```bash
 npm install
-npx playwright install chromium   # uma vez
-npm run test:video                # gera os vídeos de teste (precisa de ffmpeg), uma vez
-npm test                          # unitários + E2E
+npx playwright install chromium   # once
+npm run test:video                # generates the test videos (needs ffmpeg), once
+npm test                          # unit + E2E
 ```
 
-- `npm run test:unit` roda os testes unitários (`node --test`, sem navegador): formatação e interpretação de tempo, validação de min/seg, passos de velocidade, templates de sites, traduções completas nos três idiomas e integridade do `manifest.json`.
-- `npm run test:e2e` roda as suítes E2E em Chromium **headless**, sem abrir janela, com a extensão carregada. Para rodar só algumas: `node tests/e2e/run-all.mjs panel popup`.
+- `npm run test:unit` runs the unit tests (`node --test`, no browser): time formatting and parsing, min/sec validation, speed steps, site templates, complete translations in all three languages and `manifest.json` integrity.
+- `npm run test:e2e` runs the E2E suites in **headless** Chromium with the extension loaded. To run only some: `node tests/e2e/run-all.mjs panel popup`.
 
-| Suíte | O que cobre |
+| Suite | Covers |
 | --- | --- |
-| `blocking` | sites que desfazem o avanço, sobrescrevem `currentTime`, forçam 1×, escondem o vídeo em shadow DOM fechado ou iframe de outro domínio; avanço feito pelo próprio usuário logo depois de um nosso |
-| `panel` | todos os botões do painel, "Ir para" (incluindo horas), menu de velocidade, cadeado, picture-in-picture, trocar vídeo, fechar, teclado e tooltips |
-| `dock` | barra lateral em cada layout (feed e Reels do Instagram, YouTube, site genérico), todos os botões dela, barra de progresso (clique e arraste), vídeo coberto por modal e janela estreita |
-| `popup` | todos os controles do popup, escolha entre vários vídeos, liga/desliga por site, links, páginas sem vídeo e páginas restritas, idiomas |
-| `options` | idioma (e efeito nas páginas abertas), chaves globais, lista de sites desligados, link de atalhos |
-| `shortcuts` | teclas declaradas e cada comando executado numa página, inclusive dentro de iframe |
+| `blocking` | sites that undo seeks, override `currentTime`, force 1×, hide the video in a closed shadow DOM or a cross-origin iframe; a user seek right after one of ours |
+| `panel` | every panel button, "Go to" (including hours), speed menu, lock, picture-in-picture, swap, close, keyboard and tooltips |
+| `dock` | the control bar in each layout (Instagram feed and Reels, YouTube, generic site), all its buttons, the progress bar (click and drag), covered video and narrow window |
+| `popup` | every popup control, picking between videos, per-site switch, links, pages without video and restricted pages, languages |
+| `options` | language (and its effect on open pages), global switches, list of disabled sites, shortcuts link |
+| `shortcuts` | declared keys and every command run on a page, including inside an iframe |
 
-Sobre os atalhos: o Chromium headless não passa teclas simuladas pelo sistema de atalhos do navegador, então `Alt+Shift+…` não pode ser "apertado" no teste. A suíte confere as teclas registradas e executa o mesmo handler que o `chrome.commands` chama.
+About shortcuts: headless Chromium doesn't route synthetic key presses through the browser's accelerator handling, so `Alt+Shift+…` can't be "pressed" in a test. The suite checks the registered keys and runs the same handler `chrome.commands` calls.
 
-Prints de cada etapa: `SHOTS_DIR=/alguma/pasta npm run test:e2e`. Para usar um Chrome já instalado no lugar do Chromium do Playwright: `CHROME_PATH=/caminho/do/chrome npm test`.
+Screenshots of each step: `SHOTS_DIR=/some/folder npm run test:e2e`. To use an installed Chrome instead of Playwright's Chromium: `CHROME_PATH=/path/to/chrome npm test`.
 
-`npm run zip` gera `dist/control-any-video.zip` para distribuir ou publicar na Chrome Web Store / Edge Add-ons.
+`npm run zip` builds `dist/control-any-video.zip` for the Chrome Web Store and Edge Add-ons.
+
+### Brand
+
+The logo is a play triangle that works as a prism: the top half is white light and the bottom half fans out into the spectrum. The interface is neutral (graphite and white); the spectrum appears only in the logo, the progress bar and a thin line on the control bar. Regenerate the icons with `npm run icons`.
+
+## Privacy
+
+The extension doesn't collect, send or sell any data. It reads pages only inside your browser, to find videos, and stores only your preferences (language, on/off switches and the sites where you turned the bar off) in browser storage. Full policy: https://fabreco.studio/en/privacy-policy#control-any-video
+
+## Responsible use
+
+The extension controls the video that is already playing in your browser; it doesn't download content or get around DRM. Some services (for example, courses that require watching the whole video) forbid skipping in their terms. Respecting those terms is up to you.
+
+## License and trademark
+
+The code is under the [MIT license](LICENSE). The "Control Any Video" name and the prism logo are Fabreco Studio trademarks and are not covered by the license: if you publish a fork, please use a different name and logo.
