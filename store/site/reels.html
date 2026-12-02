@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Reels</title><style>
+*{box-sizing:border-box;margin:0}
+body{background:#000;color:#fff;font:14px -apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+nav{position:fixed;left:0;top:0;bottom:0;width:72px;border-right:1px solid #1d1d1f}
+.stage{display:flex;justify-content:center;align-items:center;height:100vh;gap:14px}
+.reel{position:relative;width:372px;height:662px;border-radius:10px;overflow:hidden}
+.reel video{width:100%;height:100%;object-fit:cover}
+.reel .cover{position:absolute;inset:0}
+.meta{position:absolute;left:16px;right:16px;bottom:34px;display:grid;gap:8px;text-shadow:0 1px 4px rgba(0,0,0,.5)}
+.meta div{display:flex;align-items:center;gap:8px;font-weight:600}
+.meta i{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#3e63dd,#8e4ec6)}
+.meta small{font-weight:400;opacity:.9}
+.side{align-self:flex-end;display:flex;flex-direction:column;gap:22px;align-items:center;padding-bottom:34px;font-size:12px}
+.side span{display:grid;justify-items:center;gap:5px}
+.side span::before{content:"";width:26px;height:26px;border:2px solid #fff;border-radius:50%}
+</style></head><body><nav></nav>
+<div class="stage"><div class="reel"><video id="r" src="https://cdn.cav.test/portrait.webm" muted autoplay loop playsinline></video><div class="cover"></div>
+<div class="meta"><div><i></i>studio.notes <small>· Follow</small></div><small>Light study #14 — gradients in motion ✦ Original audio</small></div></div>
+<div class="side"><span>48.2K</span><span>312</span><span>1.9K</span><span>•••</span></div></div>
+</body></html>

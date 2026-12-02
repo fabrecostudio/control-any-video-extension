@@ -3,3 +3,5 @@ dist/
 tests/e2e/site/*.webm
 tests/e2e/site/*.mp4
 .DS_Store
+store/site/*.webm
+store/assets/raw/

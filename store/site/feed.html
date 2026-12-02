@@ -1,0 +1,41 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Feed</title><style>
+*{box-sizing:border-box;margin:0}
+body{background:#0b0b0c;color:#f2f2f2;font:14px -apple-system,"Segoe UI",Roboto,sans-serif}
+nav{position:fixed;left:0;top:0;bottom:0;width:220px;border-right:1px solid #222;padding:28px 18px;display:flex;flex-direction:column;gap:6px}
+nav b{font-size:22px;letter-spacing:-.02em;margin:0 10px 26px}
+nav a{display:flex;align-items:center;gap:14px;padding:11px 10px;border-radius:9px;color:#eaeaea;font-size:15px}
+nav a i{width:22px;height:22px;border:2px solid #eaeaea;border-radius:6px;display:inline-block}
+nav a:first-of-type{font-weight:600;background:#1a1a1b}
+main{margin-left:220px;display:flex;justify-content:center;gap:64px;padding-top:14px}
+.feed{width:470px}
+.stories{display:flex;gap:16px;margin-bottom:22px}
+.stories span{width:58px;height:58px;border-radius:50%;padding:2px;background:linear-gradient(45deg,#f5a524,#e5484d,#8e4ec6)}
+.stories span::after{content:"";display:block;width:100%;height:100%;border-radius:50%;border:3px solid #0b0b0c;background:#2b2b2e}
+header{display:flex;align-items:center;gap:10px;height:52px}
+.av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#3e63dd,#8e4ec6)}
+header b{font-weight:600}header small{color:#8d8d92}
+header .more{margin-left:auto;color:#aaa;letter-spacing:2px}
+.media{position:relative;width:470px;height:585px;border-radius:6px;overflow:hidden;background:#111}
+.media video{width:100%;height:100%;object-fit:cover;display:block}
+.media .cover{position:absolute;inset:0}
+.media .mute{position:absolute;right:12px;bottom:12px;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.6)}
+.actions{display:flex;align-items:center;gap:18px;height:48px}
+.actions i{width:24px;height:24px;border:2px solid #f2f2f2;border-radius:50%}
+.actions i:last-child{margin-left:auto;border-radius:3px}
+.likes{font-weight:600;margin-bottom:6px}
+.cap{line-height:1.4;color:#dcdcdc}
+aside{width:300px;padding-top:30px;color:#cfcfcf}
+aside p{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+aside p i{width:40px;height:40px;border-radius:50%;background:#2b2b2e}
+aside h4{color:#8d8d92;font-weight:600;margin-bottom:18px}
+</style></head><body>
+<nav><b>social</b><a><i></i>Home</a><a><i></i>Search</a><a><i></i>Explore</a><a><i></i>Reels</a><a><i></i>Messages</a><a><i></i>Profile</a></nav>
+<main><div class="feed">
+
+<article><header><span class="av"></span><b>studio.notes</b><small>· 2h</small><span class="more">•••</span></header>
+<div class="media"><video id="v" src="https://cdn.cav.test/portrait.webm" muted autoplay loop playsinline></video><div class="cover"></div><div class="mute"></div></div>
+<div class="actions"><i></i><i></i><i></i><i></i></div>
+<p class="likes">12,408 likes</p><p class="cap"><b>studio.notes</b> Light study #14 — gradients in motion.</p></article>
+</div>
+<aside><h4>Suggested for you</h4><p><i></i>design.daily</p><p><i></i>motion.lab</p><p><i></i>color.theory</p></aside></main>
+</body></html>

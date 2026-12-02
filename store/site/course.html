@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Course</title><style>
+*{box-sizing:border-box;margin:0}
+body{background:#f6f6f4;color:#1b1b1d;font:15px -apple-system,"Segoe UI",Roboto,sans-serif}
+header{height:60px;border-bottom:1px solid #e3e3df;display:flex;align-items:center;padding:0 32px;gap:12px;background:#fff}
+header b{font-size:17px}header span{color:#7a7a80}
+.wrap{display:grid;grid-template-columns:1fr 320px;gap:28px;padding:28px 32px}
+.player{position:relative;border-radius:10px;overflow:hidden;background:#000;aspect-ratio:16/9}
+.player video{width:100%;height:100%;display:block;object-fit:cover}
+.player .shield{position:absolute;inset:0}
+h1{font-size:24px;margin:20px 0 6px;letter-spacing:-.02em}
+p.sub{color:#6c6c72}
+aside{background:#fff;border:1px solid #e3e3df;border-radius:10px;padding:18px}
+aside h3{font-size:14px;color:#6c6c72;margin-bottom:12px;font-weight:600}
+aside li{list-style:none;padding:11px 0;border-top:1px solid #efefeb;display:flex;justify-content:space-between;font-size:14px}
+aside li.on{font-weight:600}
+aside li span{color:#8a8a90;font-variant-numeric:tabular-nums}
+</style></head><body>
+<header><b>Motion Academy</b><span>/ Module 2 / Lesson 4</span></header>
+<div class="wrap"><div><div class="player"><video id="c" src="landscape.webm" muted autoplay loop playsinline></video><div class="shield"></div></div>
+<h1>Designing gradients that move</h1><p class="sub">You must watch the whole lesson to unlock the next one.</p></div>
+<aside><h3>Module 2</h3><ul><li>1. Color basics <span>08:12</span></li><li>2. Easing <span>11:40</span></li><li>3. Timing <span>09:05</span></li><li class="on">4. Moving gradients <span>05:00</span></li><li>5. Final project <span>14:30</span></li></ul></aside></div>
+<script>
+  // Typical "no skipping" lesson player: no controls, seeks are reverted.
+  const v = document.getElementById('c'); let max = 0;
+  v.addEventListener('timeupdate', () => { if (!v.seeking && v.currentTime <= max + 1) max = Math.max(max, v.currentTime); });
+  v.addEventListener('seeking', () => { if (v.currentTime > max + 1) v.currentTime = max; });
+</script>
+</body></html>
