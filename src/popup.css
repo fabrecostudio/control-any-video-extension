@@ -38,7 +38,25 @@ header {
   padding: 12px 14px;
   border-bottom: 1px solid var(--line);
 }
-h1 { font-size: 13px; font-weight: 600; margin: 0; letter-spacing: -0.005em; }
+h1 { font-size: 13px; font-weight: 600; margin: 0; letter-spacing: -0.005em; flex: 1; }
+.icon-link { display: inline-flex; padding: 4px; border-radius: 6px; color: var(--muted); }
+.icon-link:hover { background: var(--hover); color: var(--fg); }
+svg { width: 16px; height: 16px; display: block; }
+svg .s { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.tip {
+  position: fixed;
+  display: none;
+  z-index: 10;
+  padding: 5px 8px;
+  border-radius: 5px;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--bg);
+  background: var(--fg);
+  pointer-events: none;
+  max-width: 260px;
+}
+.tip.show { display: block; }
 main, .site, .empty { padding: 12px 14px; }
 main { display: flex; flex-direction: column; gap: 12px; }
 .empty { margin: 0; color: var(--muted); }

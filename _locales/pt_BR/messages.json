@@ -1,0 +1,29 @@
+{
+  "extName": {
+    "message": "Control Any Video"
+  },
+  "extShortName": {
+    "message": "AnyVideo"
+  },
+  "extDescription": {
+    "message": "Avance, volte e pule para qualquer ponto de qualquer vídeo, mesmo quando o site bloqueia."
+  },
+  "cmdPanel": {
+    "message": "Mostrar/ocultar painel de controle"
+  },
+  "cmdBack": {
+    "message": "Voltar 10 segundos"
+  },
+  "cmdPlay": {
+    "message": "Play/pause"
+  },
+  "cmdFwd": {
+    "message": "Avançar 10 segundos"
+  },
+  "cmdFaster": {
+    "message": "Aumentar velocidade"
+  },
+  "cmdSlower": {
+    "message": "Diminuir velocidade"
+  }
+}

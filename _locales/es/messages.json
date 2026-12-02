@@ -1,0 +1,29 @@
+{
+  "extName": {
+    "message": "Control Any Video"
+  },
+  "extShortName": {
+    "message": "AnyVideo"
+  },
+  "extDescription": {
+    "message": "Avanza, retrocede y salta a cualquier punto de cualquier video, incluso cuando el sitio lo bloquea."
+  },
+  "cmdPanel": {
+    "message": "Mostrar/ocultar panel de control"
+  },
+  "cmdBack": {
+    "message": "Retroceder 10 segundos"
+  },
+  "cmdPlay": {
+    "message": "Reproducir/pausar"
+  },
+  "cmdFwd": {
+    "message": "Avanzar 10 segundos"
+  },
+  "cmdFaster": {
+    "message": "Más rápido"
+  },
+  "cmdSlower": {
+    "message": "Más lento"
+  }
+}

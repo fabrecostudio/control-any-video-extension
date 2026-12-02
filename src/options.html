@@ -1,0 +1,61 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Control Any Video</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main>
+    <header>
+      <img src="../icons/icon48.png" alt="" width="28" height="28">
+      <div>
+        <h1>Control Any Video</h1>
+        <p class="sub" data-i18n="settings"></p>
+      </div>
+      <span id="saved" class="saved" data-i18n="saved" hidden></span>
+    </header>
+
+    <section>
+      <label class="title" for="language" data-i18n="optLanguage"></label>
+      <p class="hint" data-i18n="optLanguageHint"></p>
+      <select id="language"></select>
+    </section>
+
+    <section>
+      <label class="switch">
+        <input id="dockEnabled" type="checkbox">
+        <span>
+          <span class="title" data-i18n="optDock"></span>
+          <span class="hint" data-i18n="optDockHint"></span>
+        </span>
+      </label>
+    </section>
+
+    <section>
+      <label class="switch">
+        <input id="seekbarEnabled" type="checkbox">
+        <span>
+          <span class="title" data-i18n="optSeekbar"></span>
+          <span class="hint" data-i18n="optSeekbarHint"></span>
+        </span>
+      </label>
+    </section>
+
+    <section>
+      <span class="title" data-i18n="optDisabledSites"></span>
+      <ul id="sites" class="sites"></ul>
+    </section>
+
+    <section>
+      <span class="title" data-i18n="optShortcuts"></span>
+      <p class="hint" data-i18n="optShortcutsHint"></p>
+      <button id="shortcuts" class="ghost" data-i18n="optOpenShortcuts"></button>
+    </section>
+  </main>
+
+  <script src="i18n.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

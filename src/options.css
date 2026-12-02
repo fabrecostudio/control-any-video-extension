@@ -1,0 +1,82 @@
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --fg: #111113;
+  --soft: #3c3c43;
+  --muted: #8a8a91;
+  --hover: #f2f2f4;
+  --line: #e7e7ea;
+  --field: #f7f7f8;
+  --spectrum: #e5484d, #f5a524, #30a46c, #3e63dd, #8e4ec6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111113;
+    --fg: #ededef;
+    --soft: #c9c9ce;
+    --muted: #8a8a91;
+    --hover: #1c1c1f;
+    --line: #26262a;
+    --field: #19191c;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+main { max-width: 560px; margin: 0 auto; padding: 48px 16px 64px; }
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 20px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+}
+header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 64px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--spectrum));
+}
+h1 { font-size: 16px; font-weight: 600; margin: 0; }
+.sub { margin: 0; color: var(--muted); font-size: 13px; }
+.saved { margin-left: auto; color: var(--muted); font-size: 12px; }
+section { padding: 20px 0; border-bottom: 1px solid var(--line); }
+.title { display: block; font-weight: 500; }
+.hint { display: block; margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+select, button {
+  margin-top: 12px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+}
+select { min-width: 220px; }
+button { cursor: pointer; background: transparent; }
+button:hover { background: var(--hover); }
+.switch { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.switch input { margin: 4px 0 0; accent-color: var(--fg); }
+.sites { list-style: none; margin: 10px 0 0; padding: 0; }
+.sites li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  font-size: 13px;
+}
+.sites li.none { color: var(--muted); }
+.sites button { margin: 0; height: 28px; font-size: 12px; }

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html>
 <head>
   <meta charset="utf-8">
   <title>Control Any Video</title>
@@ -9,39 +9,42 @@
   <header>
     <img src="../icons/icon32.png" alt="" width="18" height="18">
     <h1>Control Any Video</h1>
+    <a href="#" id="settings" class="icon-link" data-i18n-tip="settings">
+      <svg viewBox="0 0 16 16"><path d="M2.5 5h7M12.5 5h1M2.5 11h1M6.5 11h7" class="s"/><circle cx="11" cy="5" r="1.5" class="s"/><circle cx="5" cy="11" r="1.5" class="s"/></svg>
+    </a>
   </header>
 
   <p id="empty" class="empty" hidden></p>
 
   <main id="main" hidden>
-    <select id="videos" aria-label="Vídeo" hidden></select>
+    <select id="videos" data-i18n-aria="videoLabel" hidden></select>
 
     <div class="seekbar">
       <span id="cur" class="num">0:00</span>
-      <input id="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Posição no vídeo">
+      <input id="scrub" type="range" min="0" max="1000" step="1" value="0" data-i18n-aria="position">
       <span id="dur" class="num end">0:00</span>
     </div>
 
     <div class="transport">
-      <button data-seek="-30" title="Voltar 30 segundos">−30</button>
-      <button data-seek="-10" title="Voltar 10 segundos">−10</button>
-      <button data-seek="-5" title="Voltar 5 segundos">−5</button>
-      <button id="play" class="play" title="Reproduzir / pausar"></button>
-      <button data-seek="5" title="Avançar 5 segundos">+5</button>
-      <button data-seek="10" title="Avançar 10 segundos">+10</button>
-      <button data-seek="30" title="Avançar 30 segundos">+30</button>
+      <button data-seek="-30" data-i18n-tip="back30">−30</button>
+      <button data-seek="-10" data-i18n-tip="back10">−10</button>
+      <button data-seek="-5" data-i18n-tip="back5">−5</button>
+      <button id="play" class="play" data-i18n-tip="playPause"></button>
+      <button data-seek="5" data-i18n-tip="fwd5">+5</button>
+      <button data-seek="10" data-i18n-tip="fwd10">+10</button>
+      <button data-seek="30" data-i18n-tip="fwd30">+30</button>
     </div>
 
     <form id="goForm" class="go" autocomplete="off">
-      <span class="label">Ir para</span>
-      <span class="field" id="goHField" hidden><input id="goH" inputmode="numeric" maxlength="2" placeholder="0" aria-label="Horas"><span class="unit">h</span></span>
-      <span class="field"><input id="goM" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Minutos"><span class="unit">min</span></span>
-      <span class="field"><input id="goS" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Segundos"><span class="unit">seg</span></span>
-      <button type="submit" class="primary">Ir</button>
+      <span class="label" data-i18n="goTo"></span>
+      <span class="field" id="goHField" hidden><input id="goH" inputmode="numeric" maxlength="2" placeholder="0" data-i18n-aria="hours"><span class="unit" data-i18n="unitH"></span></span>
+      <span class="field"><input id="goM" inputmode="numeric" maxlength="2" placeholder="00" data-i18n-aria="minutes"><span class="unit" data-i18n="unitM"></span></span>
+      <span class="field"><input id="goS" inputmode="numeric" maxlength="2" placeholder="00" data-i18n-aria="seconds"><span class="unit" data-i18n="unitS"></span></span>
+      <button type="submit" class="primary" data-i18n="go" data-i18n-tip="goTip"></button>
     </form>
 
     <div class="rates">
-      <span class="label">Velocidade</span>
+      <span class="label" data-i18n="speed"></span>
       <div class="seg">
         <button data-rate="0.5">0.5×</button>
         <button data-rate="1">1×</button>
@@ -53,30 +56,34 @@
     </div>
 
     <div class="actions">
-      <label class="check" title="Se o site tentar desfazer seus avanços, a extensão ignora">
-        <input id="lock" type="checkbox"> Impedir que o site desfaça os avanços
+      <label class="check" data-i18n-tip="preventUndoTip">
+        <input id="lock" type="checkbox"> <span data-i18n="preventUndo"></span>
       </label>
-      <button id="panel" class="ghost">Abrir painel na página</button>
+      <button id="panel" class="ghost" data-i18n="openPanel"></button>
     </div>
   </main>
 
-  <section class="site">
+  <section class="site" hidden>
     <label class="check">
-      <input id="dock" type="checkbox"> Barra de controles ao lado dos vídeos neste site
+      <input id="dock" type="checkbox"> <span data-i18n="dockSite"></span>
     </label>
     <small id="layout"></small>
   </section>
 
   <footer>
-    <div class="top"><span>Atalhos, sempre com <kbd>Alt</kbd><kbd>Shift</kbd></span><a href="#" id="shortcuts">Editar</a></div>
+    <div class="top"><span><span data-i18n="shortcutsWith"></span> <kbd>Alt</kbd><kbd>Shift</kbd></span><a href="#" id="shortcuts" data-i18n="edit"></a></div>
     <div class="keys">
-      <span><kbd>V</kbd> painel</span>
+      <span><kbd>V</kbd> <span data-i18n="kPanel"></span></span>
       <span><kbd>J</kbd> −10 s</span>
-      <span><kbd>K</kbd> pausar</span>
+      <span><kbd>K</kbd> <span data-i18n="kPause"></span></span>
       <span><kbd>L</kbd> +10 s</span>
     </div>
   </footer>
 
+  <div class="tip" role="tooltip"></div>
+
+  <script src="i18n.js"></script>
+  <script src="tips.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

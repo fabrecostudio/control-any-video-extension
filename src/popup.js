@@ -1,4 +1,5 @@
 const $ = (s) => document.querySelector(s);
+const { t } = globalThis.__cavI18n;
 const keyOf = (v) => `${v.frameId}:${v.id}`;
 const ICON = {
   play: '<svg viewBox="0 0 16 16"><path d="M5 3.2v9.6L12.6 8z" fill="currentColor"/></svg>',
@@ -35,16 +36,16 @@ async function load() {
     if (results.every((r) => r.result == null)) {
       const target = { tabId, allFrames: true };
       await chrome.scripting.executeScript({ target, files: ['src/guard.js'], world: 'MAIN' }).catch(() => {});
-      await chrome.scripting.executeScript({ target, files: ['src/templates.js', 'src/content.js'] });
+      await chrome.scripting.executeScript({ target, files: ['src/i18n.js', 'src/templates.js', 'src/content.js'] });
       results = await listVideos();
     }
   } catch {
-    return showEmpty('Esta página não permite extensões (ex.: chrome://, loja de extensões).');
+    return showEmpty(t('restricted'));
   }
   videos = results
     .flatMap((r) => (r.result ?? []).map((v) => ({ ...v, frameId: r.frameId })))
     .sort((a, b) => b.score - a.score);
-  if (!videos.length) return showEmpty('Nenhum vídeo encontrado nesta página.');
+  if (!videos.length) return showEmpty(t('noVideoPage'));
   if (!selected || !videos.some((v) => keyOf(v) === selected)) selected = keyOf(videos[0]);
   render();
 }
@@ -68,7 +69,7 @@ function render() {
   const sel = $('#videos');
   sel.hidden = videos.length < 2;
   const opts = videos.map((x, i) => {
-    const label = `Vídeo ${i + 1} · ${x.width}×${x.height} · ${fmt(x.current)}/${fmt(x.end)}${x.paused ? '' : ' · tocando'}${x.src ? ` · ${x.src}` : ''}`;
+    const label = `${t('videoLabel', i + 1)} · ${x.width}×${x.height} · ${fmt(x.current)}/${fmt(x.end)}${x.paused ? '' : ` · ${t('playing')}`}${x.src ? ` · ${x.src}` : ''}`;
     return [keyOf(x), label];
   });
   if (sel.options.length !== opts.length || opts.some(([k], i) => sel.options[i].value !== k)) {
@@ -85,7 +86,7 @@ function render() {
   }
   $('#scrub').style.setProperty('--p', `${$('#scrub').value / 10}%`);
   $('#goHField').hidden = !(v.end >= 3600);
-  $('#dur').textContent = v.live ? 'ao vivo' : fmt(v.end);
+  $('#dur').textContent = v.live ? t('live') : fmt(v.end);
   const icon = v.paused ? 'play' : 'pause';
   if ($('#play').dataset.icon !== icon) {
     $('#play').dataset.icon = icon;
@@ -183,16 +184,12 @@ async function loadSite() {
     site = res?.result;
   } catch { /* restricted page */ }
   const box = $('#dock');
-  if (!site) {
-    $('.site').hidden = true;
-    return;
-  }
+  if (!site) return;
+  $('.site').hidden = false;
   const { dockDisabledHosts } = await chrome.storage.sync.get({ dockDisabledHosts: [] });
-  box.checked = site.dockable && !dockDisabledHosts.includes(tabHost);
-  box.disabled = !site.dockable;
-  $('#layout').textContent = site.dockable
-    ? `Layout: ${site.template}`
-    : `Layout: ${site.template} (o site já tem controles bons; use o painel ou os atalhos)`;
+  box.checked = (site.dockable || site.seekbar) && !dockDisabledHosts.includes(tabHost);
+  box.disabled = !(site.dockable || site.seekbar);
+  $('#layout').textContent = t(site.dockable || site.seekbar ? 'layout' : 'layoutNative', site.template);
 }
 
 $('#dock').addEventListener('change', async (e) => {
@@ -203,15 +200,23 @@ $('#dock').addEventListener('change', async (e) => {
   await chrome.storage.sync.set({ dockDisabledHosts: [...set] });
 });
 
+$('#settings').addEventListener('click', (e) => {
+  e.preventDefault();
+  chrome.runtime.openOptionsPage();
+});
+
 $('#shortcuts').addEventListener('click', (e) => {
   e.preventDefault();
   chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
 });
 
 (async () => {
+  const lang = await globalThis.__cavI18n.load();
+  document.documentElement.lang = lang;
+  globalThis.__cavI18n.apply(document);
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   tabId = tab?.id;
-  if (tabId == null) return showEmpty('Nenhuma aba ativa.');
+  if (tabId == null) return showEmpty(t('noTab'));
   try { tabHost = new URL(tab.url).hostname; } catch { /* no url access */ }
   await load();
   await loadSite();

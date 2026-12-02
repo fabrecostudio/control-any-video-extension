@@ -36,6 +36,10 @@ Os templates ficam em `src/templates.js`. Para adicionar um site, inclua uma ent
 
 No popup dá para desligar a barra fixa por site.
 
+### Barra de progresso
+
+Em sites cujo player não mostra a barra de progresso (Instagram, Facebook Reels, Kwai), a extensão desenha uma linha fina na parte de baixo do vídeo. Ela engrossa quando o mouse passa pelo vídeo e mostra o tempo do ponto sob o cursor; clique para pular ou arraste para procurar. Os sites com essa barra são marcados com `seekbar: true` em `src/templates.js`.
+
 ### Atalhos e painel
 
 | Ação | Como |
@@ -50,12 +54,21 @@ Com o painel aberto e focado:
 - `←` / `→` voltam ou avançam 5s; com `Shift`, 1s
 - `J` / `L` voltam ou avançam 10s, e `K` ou `Espaço` faz play/pause
 - `,` / `.` andam um quadro para trás ou para frente
-- `<` / `>` mudam a velocidade, e `M` liga/desliga o som
+- `<` / `>` mudam a velocidade (ou clique no valor da velocidade para escolher direto na lista), e `M` liga/desliga o som
 - `Esc` fecha o painel
 
 Para ir a um ponto exato, use **Ir para**: digite os minutos e os segundos nas caixas `min` e `seg` e aperte Enter ou **Ir**. Em vídeos com mais de uma hora aparece também a caixa `h`. Ao digitar dois números, o cursor pula sozinho para a caixa seguinte.
 
 Se houver vários vídeos na página, use o botão de trocar vídeo (setas) do painel ou a lista no popup para escolher. Para mudar os atalhos, vá em `chrome://extensions/shortcuts`. Também dá para definir atalhos para aumentar e diminuir a velocidade.
+
+## Idiomas e configurações
+
+A interface está em inglês, português e espanhol. Por padrão, o idioma segue o do navegador e, se não for nenhum desses três, a extensão usa inglês. Na página de configurações (ícone no canto do popup ou "Opções" em `chrome://extensions`) dá para:
+
+- escolher o idioma manualmente;
+- ligar ou desligar a barra de controles e a barra de progresso em todos os sites;
+- religar os sites em que a barra foi desligada pelo popup;
+- abrir a página de atalhos do navegador.
 
 ## Como passa pelos bloqueios
 
@@ -82,11 +95,15 @@ O cadeado no painel (ou a opção "Impedir que o site desfaça os avanços" no p
 ## Desenvolvimento
 
 ```
-src/templates.js   # posição da barra fixa por site
+src/i18n.js        # textos em inglês, português e espanhol
+src/templates.js   # posição da barra fixa e barra de progresso por site
 src/guard.js       # MAIN world, document_start: trava as escritas da página quando o vídeo está marcado
 src/content.js     # isolated world: encontra vídeos, seek/velocidade, barra fixa, painel e toasts
 src/background.js  # atalhos globais: escolhe o frame com o vídeo mais relevante
 src/popup.*        # popup da extensão
+src/options.*      # página de configurações
+src/tips.js        # tooltips rápidos das páginas da extensão
+_locales/          # nome, descrição e atalhos traduzidos (manifest)
 ```
 
 Para rodar os testes E2E (Chromium do Playwright com a extensão carregada, páginas que tentam impedir o avanço e páginas que imitam o layout do Instagram e do YouTube nos domínios reais):

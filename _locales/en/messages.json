@@ -1,0 +1,29 @@
+{
+  "extName": {
+    "message": "Control Any Video"
+  },
+  "extShortName": {
+    "message": "AnyVideo"
+  },
+  "extDescription": {
+    "message": "Skip forward, go back and jump to any point of any video, even when the site blocks it."
+  },
+  "cmdPanel": {
+    "message": "Show/hide control panel"
+  },
+  "cmdBack": {
+    "message": "Back 10 seconds"
+  },
+  "cmdPlay": {
+    "message": "Play/pause"
+  },
+  "cmdFwd": {
+    "message": "Forward 10 seconds"
+  },
+  "cmdFaster": {
+    "message": "Faster"
+  },
+  "cmdSlower": {
+    "message": "Slower"
+  }
+}

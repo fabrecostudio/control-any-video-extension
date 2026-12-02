@@ -17,6 +17,7 @@ async function run(page, mode, arg) {
   return sw.evaluate(async ({ url, mode, arg }) => {
     const [tab] = await chrome.tabs.query({ url });
     const funcs = {
+      ui: (sel) => globalThis.__cav?.ui(sel) ?? null,
       exec: (c) => globalThis.__cav?.summary().count ? globalThis.__cav.exec(c) : null,
       list: () => globalThis.__cav?.list() ?? null,
       parse: (xs) => xs.map(x => globalThis.__cav.parseTime(x)),
@@ -74,13 +75,31 @@ check('panel host present', box);
 const keysBefore = await p.evaluate(() => window.__keysSeen || 0);
 // click into time input inside closed shadow root via coordinates: use keyboard focus via Tab instead
 const vbox = await p.locator('#v').boundingBox();
-await p.mouse.click(vbox.x + 78, vbox.y + vbox.height - 35); // "min" field
+const minBox = (await run(p, 'ui', '.go [data-u="m"]')).find((r) => r.frameId === 0).result;
+await p.mouse.click(minBox.x + minBox.w / 2, minBox.y + minBox.h / 2);
 await p.keyboard.type('0045'); // 00 min, auto-advances, 45 seg
 await p.keyboard.press('Enter');
 await sleep(1200);
 t = await p.evaluate(() => document.getElementById('v').currentTime);
 const keysAfter = await p.evaluate(() => window.__keysSeen || 0);
 check('typing in panel seeks and page sees no keys', t >= 44.5 && t < 50 && keysAfter === keysBefore, `t=${t.toFixed(2)} pageKeys=${keysAfter - keysBefore}`);
+
+const rateBtn = (await run(p, 'ui', '[data-a="speedMenu"]')).find((r) => r.frameId === 0).result;
+await p.mouse.click(rateBtn.x + rateBtn.w / 2, rateBtn.y + rateBtn.h / 2);
+await sleep(200);
+const opt = (await run(p, 'ui', '.menu [data-r="1.5"]')).find((r) => r.frameId === 0).result;
+check('speed menu opens with all speeds', opt && opt.w > 0, JSON.stringify(opt));
+await p.mouse.move(opt.x + opt.w / 2, opt.y + opt.h / 2);
+if (shots) await p.screenshot({ path: `${shots}/panel-speed-menu.png` });
+await p.mouse.click(opt.x + opt.w / 2, opt.y + opt.h / 2);
+await sleep(700);
+check('speed menu sets 1.5x in one click', await p.evaluate(() => document.getElementById('v').playbackRate) === 1.5);
+const back5 = (await run(p, 'ui', '.transport [data-s="-5"]')).find((r) => r.frameId === 0).result;
+await p.mouse.move(back5.x + back5.w / 2, back5.y + back5.h / 2);
+await sleep(250);
+const tip = (await run(p, 'ui', '.tip')).find((r) => r.frameId === 0).result;
+check('tooltip appears within 250ms', tip.w > 0 && /5/.test(tip.text), JSON.stringify(tip.text));
+if (shots) await p.screenshot({ path: `${shots}/panel-tooltip.png` });
 
 // ---- proto.html (closed shadow + overridden setter)
 const p2 = await ctx.newPage();

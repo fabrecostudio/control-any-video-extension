@@ -31,6 +31,11 @@ const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let fail = 0;
 const check = (name, cond, extra = '') => { console.log(`${cond ? 'PASS' : 'FAIL'} ${name} ${extra}`); if (!cond) fail++; };
+const siteInfo = (page) => sw.evaluate(async (url) => {
+  const [tab] = await chrome.tabs.query({ url });
+  const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => globalThis.__cav.siteInfo() });
+  return r.result;
+}, page.url());
 const docks = (page) => sw.evaluate(async (url) => {
   const [tab] = await chrome.tabs.query({ url });
   const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: () => globalThis.__cav.docks() });
@@ -56,6 +61,20 @@ await ig.mouse.click(d1.box.x + 23, d1.box.y + 144 + 13); // +10
 await sleep(700);
 let after = await time(ig, '#v1');
 check('feed: dock +10 seeks', after - before > 9 && after - before < 12, `${before.toFixed(1)} -> ${after.toFixed(1)}`);
+// Progress bar on Instagram
+check('feed: progress bar along the bottom of the video', d1.bar && Math.abs(d1.bar.y + d1.bar.h - (v1.y + v1.height)) <= 4 && d1.bar.w > v1.width - 30, JSON.stringify(d1.bar));
+await ig.mouse.click(d1.bar.x + d1.bar.w * 0.5, d1.bar.y + d1.bar.h - 6);
+await sleep(800);
+after = await time(ig, '#v1');
+check('feed: clicking the middle of the progress bar jumps to ~50%', after > 58 && after < 64, `t=${after.toFixed(1)}`);
+await ig.mouse.move(d1.bar.x + 10, d1.bar.y + d1.bar.h - 6);
+await ig.mouse.down();
+await ig.mouse.move(d1.bar.x + d1.bar.w * 0.25, d1.bar.y + d1.bar.h - 6, { steps: 8 });
+if (shots) await ig.screenshot({ path: `${shots}/seekline-drag.png` });
+await ig.mouse.up();
+await sleep(800);
+after = await time(ig, '#v1');
+check('feed: dragging the progress bar scrubs to ~25%', after > 28 && after < 34, `t=${after.toFixed(1)}`);
 await ig.mouse.click(d1.box.x + 23, d1.box.y + 84 + 13); // play/pause
 await sleep(300);
 check('feed: dock play/pause', await ig.$eval('#v1', (v) => v.paused));
@@ -118,6 +137,25 @@ await gen.mouse.click(ds[0].box.x + 23, ds[0].box.y + 144 + 13); // +10, on a pa
 await sleep(2000);
 after = await time(gen, '#v');
 check('generic: dock +10 survives anti-skip page', after - before > 9 && after - before < 14, `${before.toFixed(1)} -> ${after.toFixed(1)}`);
+
+check('generic: no progress bar (site template off)', ds.every((d) => !d.bar), JSON.stringify(ds));
+
+// Language
+check('language: browser default is English', (await siteInfo(ig)).template === 'Instagram (feed)');
+await sw.evaluate(() => chrome.storage.sync.set({ language: 'pt' }));
+await sleep(300);
+check('language: switching to Portuguese', (await siteInfo(ig)).template === 'Instagram (feed)' && (await siteInfo(gen)).template === 'Padrão');
+await sw.evaluate(() => chrome.storage.sync.set({ language: 'es' }));
+await sleep(300);
+check('language: switching to Spanish', (await siteInfo(gen)).template === 'Predeterminado');
+await sw.evaluate(() => chrome.storage.sync.set({ language: 'auto' }));
+
+// Progress bar global toggle
+await sw.evaluate(() => chrome.storage.sync.set({ seekbarEnabled: false }));
+await sleep(600);
+ds = await docks(ig);
+check('options: turning the progress bar off hides it', ds.every((d) => !d.bar), JSON.stringify(ds.map((d) => d.bar)));
+await sw.evaluate(() => chrome.storage.sync.set({ seekbarEnabled: true }));
 
 // Per-site toggle
 await sw.evaluate(() => chrome.storage.sync.set({ dockDisabledHosts: ['www.instagram.com'] }));

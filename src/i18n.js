@@ -1,0 +1,321 @@
+// Shared by the content script, popup and options page. The language follows the browser
+// unless the user picks one in the options page (chrome.i18n can't be switched at runtime).
+(() => {
+  if (globalThis.__cavI18n) return;
+
+  const MESSAGES = {
+    en: {
+      position: 'Position in video',
+      back30: 'Back 30 seconds',
+      back10: 'Back 10 seconds · J',
+      back5: 'Back 5 seconds · ←',
+      prevFrame: 'Previous frame · ,',
+      playPause: 'Play / pause · K',
+      nextFrame: 'Next frame · .',
+      fwd5: 'Forward 5 seconds · →',
+      fwd10: 'Forward 10 seconds · L',
+      fwd30: 'Forward 30 seconds',
+      lock: 'Stop the site from undoing your skips',
+      pip: 'Picture-in-picture',
+      swap: 'Control another video on this page',
+      close: 'Close · Esc',
+      goTo: 'Go to',
+      go: 'Go',
+      goTip: 'Jump to this exact time · Enter',
+      hours: 'Hours',
+      minutes: 'Minutes',
+      seconds: 'Seconds',
+      unitH: 'h',
+      unitM: 'min',
+      unitS: 'sec',
+      speed: 'Speed',
+      speedTip: 'Playback speed · < >',
+      more: 'More controls: exact time, speed',
+      live: 'live',
+      seekbarTip: 'Click or drag to jump',
+      playBlocked: 'The browser blocked playback. Click the video once',
+      forcing: 'The site blocked the skip. Forcing it',
+      reloadFail: "Couldn't skip: the site keeps reloading the video",
+      speedToast: 'Speed {0}×',
+      speedForced: 'Speed {0}× (forced)',
+      lockOn: 'Site restrictions ignored',
+      lockOff: 'Control handed back to the site',
+      pipFail: "Picture-in-picture isn't available here",
+      noVideo: 'No video found',
+      badTime: 'Invalid time. E.g. 1:23, 90, 1h2m, 50%, +30',
+      typeTime: 'Type the minutes and seconds',
+      range59: 'Minutes and seconds go from 0 to 59',
+      videoNofM: 'Video {0} of {1}',
+      restricted: "This page doesn't allow extensions (e.g. chrome:// pages, the extension store).",
+      noVideoPage: 'No video found on this page.',
+      noTab: 'No active tab.',
+      videoLabel: 'Video {0}',
+      playing: 'playing',
+      preventUndo: 'Stop the site from undoing skips',
+      preventUndoTip: 'If the site tries to undo your skips, the extension ignores it',
+      openPanel: 'Open panel on the page',
+      dockSite: 'Control bar next to videos on this site',
+      layout: 'Layout: {0}',
+      layoutNative: 'Layout: {0}. The site already has good controls; use the panel or shortcuts.',
+      shortcutsWith: 'Shortcuts, always with',
+      edit: 'Edit',
+      settings: 'Settings',
+      kPanel: 'panel',
+      kPause: 'pause',
+      optLanguage: 'Language',
+      optLanguageHint: 'Used in the popup, the panel and the control bar.',
+      optAuto: 'Automatic ({0})',
+      optDock: 'Control bar next to videos',
+      optDockHint: 'Compact bar with −10, −5, play, +5 and +10 beside each video. You can also turn it off per site in the popup.',
+      optSeekbar: 'Progress bar on videos that hide it',
+      optSeekbarHint: 'Thin bar at the bottom of the video on sites like Instagram. Click or drag to jump.',
+      optDisabledSites: 'Sites with the control bar turned off',
+      optNoSites: 'None.',
+      optRemove: 'Turn back on',
+      optShortcuts: 'Keyboard shortcuts',
+      optShortcutsHint: 'Change them on the browser’s shortcuts page.',
+      optOpenShortcuts: 'Open shortcuts page',
+      saved: 'Saved',
+      'tpl_instagram-vertical': 'Instagram (Reels / Stories / open post)',
+      tpl_instagram: 'Instagram (feed)',
+      tpl_tiktok: 'TikTok',
+      'tpl_facebook-vertical': 'Facebook (Reels / Stories)',
+      tpl_facebook: 'Facebook (feed)',
+      'tpl_youtube-shorts': 'YouTube Shorts',
+      'tpl_youtube-embed': 'YouTube (embedded)',
+      tpl_youtube: 'YouTube',
+      tpl_x: 'X / Twitter',
+      tpl_kwai: 'Kwai',
+      tpl_default: 'Default',
+    },
+    pt: {
+      position: 'Posição no vídeo',
+      back30: 'Voltar 30 segundos',
+      back10: 'Voltar 10 segundos · J',
+      back5: 'Voltar 5 segundos · ←',
+      prevFrame: 'Quadro anterior · ,',
+      playPause: 'Reproduzir / pausar · K',
+      nextFrame: 'Próximo quadro · .',
+      fwd5: 'Avançar 5 segundos · →',
+      fwd10: 'Avançar 10 segundos · L',
+      fwd30: 'Avançar 30 segundos',
+      lock: 'Impedir que o site desfaça seus avanços',
+      pip: 'Picture-in-picture',
+      swap: 'Controlar outro vídeo da página',
+      close: 'Fechar · Esc',
+      goTo: 'Ir para',
+      go: 'Ir',
+      goTip: 'Pular para este tempo exato · Enter',
+      hours: 'Horas',
+      minutes: 'Minutos',
+      seconds: 'Segundos',
+      unitH: 'h',
+      unitM: 'min',
+      unitS: 'seg',
+      speed: 'Velocidade',
+      speedTip: 'Velocidade de reprodução · < >',
+      more: 'Mais controles: tempo exato, velocidade',
+      live: 'ao vivo',
+      seekbarTip: 'Clique ou arraste para pular',
+      playBlocked: 'O navegador bloqueou o play. Clique no vídeo uma vez',
+      forcing: 'O site bloqueou o avanço. Forçando',
+      reloadFail: 'Não consegui pular: o site está recarregando o vídeo',
+      speedToast: 'Velocidade {0}×',
+      speedForced: 'Velocidade {0}× (forçada)',
+      lockOn: 'Bloqueio do site ignorado',
+      lockOff: 'Controle devolvido ao site',
+      pipFail: 'Picture-in-picture indisponível aqui',
+      noVideo: 'Nenhum vídeo encontrado',
+      badTime: 'Tempo inválido. Ex.: 1:23, 90, 1h2m, 50%, +30',
+      typeTime: 'Digite os minutos e os segundos',
+      range59: 'Minutos e segundos vão de 0 a 59',
+      videoNofM: 'Vídeo {0} de {1}',
+      restricted: 'Esta página não permite extensões (ex.: páginas chrome://, loja de extensões).',
+      noVideoPage: 'Nenhum vídeo encontrado nesta página.',
+      noTab: 'Nenhuma aba ativa.',
+      videoLabel: 'Vídeo {0}',
+      playing: 'tocando',
+      preventUndo: 'Impedir que o site desfaça os avanços',
+      preventUndoTip: 'Se o site tentar desfazer seus avanços, a extensão ignora',
+      openPanel: 'Abrir painel na página',
+      dockSite: 'Barra de controles ao lado dos vídeos neste site',
+      layout: 'Layout: {0}',
+      layoutNative: 'Layout: {0}. O site já tem bons controles; use o painel ou os atalhos.',
+      shortcutsWith: 'Atalhos, sempre com',
+      edit: 'Editar',
+      settings: 'Configurações',
+      kPanel: 'painel',
+      kPause: 'pausar',
+      optLanguage: 'Idioma',
+      optLanguageHint: 'Usado no popup, no painel e na barra de controles.',
+      optAuto: 'Automático ({0})',
+      optDock: 'Barra de controles ao lado dos vídeos',
+      optDockHint: 'Barra compacta com −10, −5, play, +5 e +10 ao lado de cada vídeo. Também dá para desligar por site no popup.',
+      optSeekbar: 'Barra de progresso nos vídeos que não mostram uma',
+      optSeekbarHint: 'Linha fina embaixo do vídeo em sites como o Instagram. Clique ou arraste para pular.',
+      optDisabledSites: 'Sites com a barra de controles desligada',
+      optNoSites: 'Nenhum.',
+      optRemove: 'Religar',
+      optShortcuts: 'Atalhos de teclado',
+      optShortcutsHint: 'Altere na página de atalhos do navegador.',
+      optOpenShortcuts: 'Abrir página de atalhos',
+      saved: 'Salvo',
+      'tpl_instagram-vertical': 'Instagram (Reels / Stories / post aberto)',
+      tpl_instagram: 'Instagram (feed)',
+      tpl_tiktok: 'TikTok',
+      'tpl_facebook-vertical': 'Facebook (Reels / Stories)',
+      tpl_facebook: 'Facebook (feed)',
+      'tpl_youtube-shorts': 'YouTube Shorts',
+      'tpl_youtube-embed': 'YouTube (incorporado)',
+      tpl_youtube: 'YouTube',
+      tpl_x: 'X / Twitter',
+      tpl_kwai: 'Kwai',
+      tpl_default: 'Padrão',
+    },
+    es: {
+      position: 'Posición en el video',
+      back30: 'Retroceder 30 segundos',
+      back10: 'Retroceder 10 segundos · J',
+      back5: 'Retroceder 5 segundos · ←',
+      prevFrame: 'Fotograma anterior · ,',
+      playPause: 'Reproducir / pausar · K',
+      nextFrame: 'Fotograma siguiente · .',
+      fwd5: 'Avanzar 5 segundos · →',
+      fwd10: 'Avanzar 10 segundos · L',
+      fwd30: 'Avanzar 30 segundos',
+      lock: 'Impedir que el sitio deshaga tus saltos',
+      pip: 'Imagen en imagen',
+      swap: 'Controlar otro video de la página',
+      close: 'Cerrar · Esc',
+      goTo: 'Ir a',
+      go: 'Ir',
+      goTip: 'Saltar a este tiempo exacto · Enter',
+      hours: 'Horas',
+      minutes: 'Minutos',
+      seconds: 'Segundos',
+      unitH: 'h',
+      unitM: 'min',
+      unitS: 'seg',
+      speed: 'Velocidad',
+      speedTip: 'Velocidad de reproducción · < >',
+      more: 'Más controles: tiempo exacto, velocidad',
+      live: 'en vivo',
+      seekbarTip: 'Haz clic o arrastra para saltar',
+      playBlocked: 'El navegador bloqueó la reproducción. Haz clic en el video una vez',
+      forcing: 'El sitio bloqueó el salto. Forzándolo',
+      reloadFail: 'No se pudo saltar: el sitio vuelve a cargar el video',
+      speedToast: 'Velocidad {0}×',
+      speedForced: 'Velocidad {0}× (forzada)',
+      lockOn: 'Restricciones del sitio ignoradas',
+      lockOff: 'Control devuelto al sitio',
+      pipFail: 'Imagen en imagen no disponible aquí',
+      noVideo: 'No se encontró ningún video',
+      badTime: 'Tiempo no válido. Ej.: 1:23, 90, 1h2m, 50%, +30',
+      typeTime: 'Escribe los minutos y los segundos',
+      range59: 'Los minutos y los segundos van de 0 a 59',
+      videoNofM: 'Video {0} de {1}',
+      restricted: 'Esta página no permite extensiones (p. ej. páginas chrome://, la tienda de extensiones).',
+      noVideoPage: 'No se encontró ningún video en esta página.',
+      noTab: 'No hay ninguna pestaña activa.',
+      videoLabel: 'Video {0}',
+      playing: 'reproduciendo',
+      preventUndo: 'Impedir que el sitio deshaga los saltos',
+      preventUndoTip: 'Si el sitio intenta deshacer tus saltos, la extensión lo ignora',
+      openPanel: 'Abrir panel en la página',
+      dockSite: 'Barra de controles junto a los videos en este sitio',
+      layout: 'Diseño: {0}',
+      layoutNative: 'Diseño: {0}. El sitio ya tiene buenos controles; usa el panel o los atajos.',
+      shortcutsWith: 'Atajos, siempre con',
+      edit: 'Editar',
+      settings: 'Configuración',
+      kPanel: 'panel',
+      kPause: 'pausar',
+      optLanguage: 'Idioma',
+      optLanguageHint: 'Se usa en el popup, el panel y la barra de controles.',
+      optAuto: 'Automático ({0})',
+      optDock: 'Barra de controles junto a los videos',
+      optDockHint: 'Barra compacta con −10, −5, play, +5 y +10 junto a cada video. También puedes desactivarla por sitio en el popup.',
+      optSeekbar: 'Barra de progreso en videos que no la muestran',
+      optSeekbarHint: 'Línea fina en la parte inferior del video en sitios como Instagram. Haz clic o arrastra para saltar.',
+      optDisabledSites: 'Sitios con la barra de controles desactivada',
+      optNoSites: 'Ninguno.',
+      optRemove: 'Reactivar',
+      optShortcuts: 'Atajos de teclado',
+      optShortcutsHint: 'Cámbialos en la página de atajos del navegador.',
+      optOpenShortcuts: 'Abrir página de atajos',
+      saved: 'Guardado',
+      'tpl_instagram-vertical': 'Instagram (Reels / Stories / publicación abierta)',
+      tpl_instagram: 'Instagram (feed)',
+      tpl_tiktok: 'TikTok',
+      'tpl_facebook-vertical': 'Facebook (Reels / Stories)',
+      tpl_facebook: 'Facebook (feed)',
+      'tpl_youtube-shorts': 'YouTube Shorts',
+      'tpl_youtube-embed': 'YouTube (insertado)',
+      tpl_youtube: 'YouTube',
+      tpl_x: 'X / Twitter',
+      tpl_kwai: 'Kwai',
+      tpl_default: 'Predeterminado',
+    },
+  };
+
+  const SUPPORTED = ['en', 'pt', 'es'];
+  const NAMES = { en: 'English', pt: 'Português', es: 'Español' };
+
+  function detect() {
+    for (const l of navigator.languages?.length ? navigator.languages : [navigator.language]) {
+      const base = String(l || '').toLowerCase().split('-')[0];
+      if (SUPPORTED.includes(base)) return base;
+    }
+    return 'en';
+  }
+
+  let lang = detect();
+
+  function t(key, ...args) {
+    const s = MESSAGES[lang]?.[key] ?? MESSAGES.en[key] ?? key;
+    return s.replace(/\{(\d)\}/g, (_, i) => String(args[i] ?? ''));
+  }
+
+  // data-i18n → text, data-i18n-tip → custom tooltip + aria-label,
+  // data-i18n-aria → aria-label, data-i18n-ph → placeholder.
+  function apply(root) {
+    for (const el of root.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+    for (const el of root.querySelectorAll('[data-i18n-tip]')) {
+      el.dataset.tip = t(el.dataset.i18nTip);
+      el.setAttribute('aria-label', el.dataset.tip);
+    }
+    for (const el of root.querySelectorAll('[data-i18n-aria]')) el.setAttribute('aria-label', t(el.dataset.i18nAria));
+    for (const el of root.querySelectorAll('[data-i18n-ph]')) el.placeholder = t(el.dataset.i18nPh);
+  }
+
+  const resolve = (pref) => (SUPPORTED.includes(pref) ? pref : detect());
+
+  async function load() {
+    try {
+      const { language } = await chrome.storage.sync.get({ language: 'auto' });
+      lang = resolve(language);
+    } catch { /* storage unavailable */ }
+    return lang;
+  }
+
+  function onChange(cb) {
+    try {
+      chrome.storage.onChanged.addListener((changes, area) => {
+        if (area !== 'sync' || !changes.language) return;
+        lang = resolve(changes.language.newValue);
+        cb(lang);
+      });
+    } catch { /* storage unavailable */ }
+  }
+
+  globalThis.__cavI18n = {
+    t,
+    apply,
+    load,
+    onChange,
+    detect,
+    SUPPORTED,
+    NAMES,
+    get lang() { return lang; },
+  };
+})();

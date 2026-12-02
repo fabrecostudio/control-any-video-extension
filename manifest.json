@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Control Any Video",
-  "short_name": "AnyVideo",
-  "version": "1.2.0",
-  "description": "Avance, volte e pule para qualquer ponto de qualquer vídeo, mesmo quando o site bloqueia.",
+  "name": "__MSG_extName__",
+  "short_name": "__MSG_extShortName__",
+  "version": "1.3.0",
+  "description": "__MSG_extDescription__",
+  "default_locale": "en",
   "minimum_chrome_version": "114",
   "icons": {
     "16": "icons/icon16.png",
@@ -22,12 +23,16 @@
     "service_worker": "src/background.js"
   },
   "action": {
-    "default_title": "Control Any Video",
+    "default_title": "__MSG_extName__",
     "default_popup": "src/popup.html",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png"
     }
+  },
+  "options_ui": {
+    "page": "src/options.html",
+    "open_in_tab": true
   },
   "content_scripts": [
     {
@@ -48,6 +53,7 @@
         "<all_urls>"
       ],
       "js": [
+        "src/i18n.js",
         "src/templates.js",
         "src/content.js"
       ],
@@ -62,31 +68,31 @@
       "suggested_key": {
         "default": "Alt+Shift+V"
       },
-      "description": "Mostrar/ocultar painel de controle"
+      "description": "__MSG_cmdPanel__"
     },
     "seek-back": {
       "suggested_key": {
         "default": "Alt+Shift+J"
       },
-      "description": "Voltar 10 segundos"
+      "description": "__MSG_cmdBack__"
     },
     "play-pause": {
       "suggested_key": {
         "default": "Alt+Shift+K"
       },
-      "description": "Play/pause"
+      "description": "__MSG_cmdPlay__"
     },
     "seek-forward": {
       "suggested_key": {
         "default": "Alt+Shift+L"
       },
-      "description": "Avançar 10 segundos"
+      "description": "__MSG_cmdFwd__"
     },
     "speed-up": {
-      "description": "Aumentar velocidade"
+      "description": "__MSG_cmdFaster__"
     },
     "speed-down": {
-      "description": "Diminuir velocidade"
+      "description": "__MSG_cmdSlower__"
     }
   }
 }

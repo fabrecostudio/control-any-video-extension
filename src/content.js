@@ -6,6 +6,9 @@
   const TIME_LOCK = 'data-cav-time-lock';
   const RATE_LOCK = 'data-cav-rate-lock';
   const RATE_STEPS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 8, 16];
+  const RATE_MENU = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 3.5, 4];
+  const I18N = globalThis.__cavI18n;
+  const t = (key, ...args) => (I18N ? I18N.t(key, ...args) : key);
 
   // ---------------------------------------------------------------- discovery
 
@@ -207,13 +210,13 @@
 
       if (!v.hasAttribute(TIME_LOCK)) {
         v.setAttribute(TIME_LOCK, '');
-        toast(v, 'Site bloqueou o avanço — forçando');
+        toast(v, t('forcing'));
       }
       if (attempt < 3) {
         v.currentTime = target;
         verifySeek(v, target, attempt + 1);
       } else {
-        toast(v, 'Não consegui pular: o site está recarregando o vídeo');
+        toast(v, t('reloadFail'));
       }
     };
     setTimeout(tick, 150);
@@ -222,12 +225,12 @@
   function setRate(v, r) {
     r = Math.min(16, Math.max(0.0625, Math.round(r * 100) / 100));
     v.playbackRate = r;
-    toast(v, `Velocidade ${r}×`);
+    toast(v, t('speedToast', r));
     setTimeout(() => {
       if (Math.abs(v.playbackRate - r) < 0.01) return;
       v.setAttribute(RATE_LOCK, '');
       v.playbackRate = r;
-      toast(v, `Velocidade ${r}× (forçada)`);
+      toast(v, t('speedForced', r));
     }, 400);
   }
 
@@ -242,7 +245,7 @@
   function togglePlay(v) {
     if (v.paused || v.ended) {
       const p = v.play();
-      p?.catch?.(() => toast(v, 'O navegador bloqueou o play — clique no vídeo uma vez'));
+      p?.catch?.(() => toast(v, t('playBlocked')));
     } else {
       v.pause();
     }
@@ -250,7 +253,7 @@
 
   function setLock(v, on) {
     for (const a of [TIME_LOCK, RATE_LOCK]) on ? v.setAttribute(a, '') : v.removeAttribute(a);
-    toast(v, on ? 'Bloqueio do site ignorado' : 'Controle devolvido ao site');
+    toast(v, t(on ? 'lockOn' : 'lockOff'));
   }
 
   async function pip(v) {
@@ -260,7 +263,7 @@
       v.disablePictureInPicture = false;
       await v.requestPictureInPicture();
     } catch {
-      toast(v, 'Picture-in-picture indisponível aqui');
+      toast(v, t('pipFail'));
     }
   }
 
@@ -295,16 +298,16 @@
     }
     const v = cmd.id ? byId(cmd.id) : current();
     if (!v) {
-      if (!cmd.silent) flashMessage('Nenhum vídeo encontrado');
+      if (!cmd.silent) flashMessage(t('noVideo'));
       return { ok: false };
     }
     switch (cmd.type) {
       case 'seekBy': seekTo(v, v.currentTime + cmd.s); break;
       case 'seekTo': seekTo(v, cmd.t); break;
       case 'seekText': {
-        const t = parseTime(cmd.text, v);
-        if (t == null) toast(v, 'Tempo inválido. Ex: 1:23, 90, 1h2m, 50%, +30');
-        else seekTo(v, t);
+        const time = parseTime(cmd.text, v);
+        if (time == null) toast(v, t('badTime'));
+        else seekTo(v, time);
         break;
       }
       case 'toggle': togglePlay(v); break;
@@ -340,6 +343,7 @@
   let panelVideo = null;
   let toastTimer = 0;
   let hlTimer = 0;
+  let tipTimer = 0;
   let loopId = 0;
   let lastRetarget = 0;
   let scrubbing = false;
@@ -347,7 +351,7 @@
   // Fixed sizes so placement can be decided before the dock is rendered.
   const DOCK_V = { w: 46, h: 206 };
   const DOCK_H = { w: 280, h: 38 };
-
+  const SEEKLINE_H = 12;
   const SPECTRUM = '#e5484d, #f5a524, #30a46c, #3e63dd, #8e4ec6';
 
   const ICON = {
@@ -361,6 +365,7 @@
     swap: '<svg viewBox="0 0 16 16"><path d="M3 5.5h9.5M10 3l2.5 2.5L10 8M13 10.5H3.5M6 8l-2.5 2.5L6 13" class="s"/></svg>',
     close: '<svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" class="s"/></svg>',
     more: '<svg viewBox="0 0 16 16"><circle cx="3.5" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="12.5" cy="8" r="1.2" fill="currentColor"/></svg>',
+    chevron: '<svg viewBox="0 0 16 16" class="chev"><path d="m5 10 3-3 3 3" class="s"/></svg>',
   };
 
   const CSS = `
@@ -376,7 +381,7 @@
     }
     button {
       all: unset; cursor: pointer; height: 28px; min-width: 28px; padding: 0 7px; border-radius: 5px;
-      display: inline-flex; align-items: center; justify-content: center;
+      display: inline-flex; align-items: center; justify-content: center; gap: 2px;
       color: #c9c9ce; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums;
     }
     button:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
@@ -385,19 +390,20 @@
     .num { font-variant-numeric: tabular-nums; letter-spacing: 0.01em; }
 
     .panel {
-      position: fixed; display: none; flex-direction: column; gap: 8px; padding: 10px 12px 10px;
+      position: fixed; display: none; flex-direction: column; gap: 6px; padding: 10px 12px;
       font-size: 12px; line-height: 1; pointer-events: auto; user-select: none; transition: opacity .15s;
     }
     .panel.open { display: flex; }
     .panel.dim:not(:hover):not(:focus-within) { opacity: .85; }
-    .row { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+    .row { display: flex; align-items: center; gap: 2px; }
+    .transport { justify-content: center; }
+    .tools { flex-wrap: wrap; row-gap: 6px; padding-top: 6px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
     .sep { flex: 1; }
-    .div { width: 1px; height: 16px; background: rgba(255, 255, 255, 0.1); margin: 0 6px; }
-    .seekbar { display: flex; align-items: center; gap: 10px; }
+    .div { width: 1px; height: 16px; background: rgba(255, 255, 255, 0.1); margin: 0 4px; }
+    .seekbar { display: flex; align-items: center; gap: 10px; padding-bottom: 2px; }
     .seekbar .num { color: #a1a1a8; min-width: 38px; }
     .seekbar .num.end { text-align: right; }
     .play { color: #fff; }
-    .muted { color: #8a8a91; }
 
     input.scrub {
       -webkit-appearance: none; appearance: none; flex: 1; height: 16px; margin: 0; background: transparent; cursor: pointer;
@@ -413,24 +419,37 @@
     input.scrub:focus { outline: none; }
 
     .go { display: flex; align-items: center; gap: 6px; color: #8a8a91; }
-    .go .field { display: inline-flex; align-items: center; gap: 4px; }
+    .go .field { display: inline-flex; align-items: center; gap: 3px; }
     .go input {
       all: unset; width: 26px; height: 26px; text-align: center; border-radius: 5px; color: #fff; font-size: 13px;
-      font-variant-numeric: tabular-nums; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1);
+      font-variant-numeric: tabular-nums; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
     }
     .go input::placeholder { color: #5c5c63; }
     .go input:focus { border-color: rgba(255, 255, 255, 0.5); }
     .go input.bad { border-color: #e5484d; }
     .go .unit { font-size: 11px; }
-    .go button.goBtn { color: #111113; background: #ededef; padding: 0 12px; margin-left: 2px; }
-    .go button.goBtn:hover { background: #fff; }
-    .rate { min-width: 40px; }
+    .go .goBtn { color: #ededef; border: 1px solid rgba(255, 255, 255, 0.14); height: 26px; padding: 0 10px; margin-left: 2px; }
+
+    .speed { position: relative; }
+    .speed .rate { min-width: 52px; color: #ededef; }
+    .speed .chev { width: 12px; height: 12px; opacity: .6; }
+    .menu {
+      position: absolute; right: 0; bottom: calc(100% + 6px); display: grid;
+      grid-template-columns: repeat(4, 46px); gap: 2px; padding: 4px;
+    }
+    .menu button { height: 28px; padding: 0; }
 
     .toast {
       position: fixed; display: none; padding: 7px 11px; font-size: 12px; pointer-events: none;
       transform: translateX(-50%); white-space: nowrap; font-variant-numeric: tabular-nums;
     }
     .toast.show { display: block; }
+    .tip {
+      position: fixed; display: none; padding: 5px 8px; border-radius: 5px; font-size: 11px; line-height: 1.2;
+      color: #111113; background: #ededef; pointer-events: none; white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+    }
+    .tip.show { display: block; }
     .hl { position: fixed; display: none; border: 1.5px solid rgba(255, 255, 255, 0.85); border-radius: 3px; pointer-events: none; }
     .hl.show { display: block; }
 
@@ -448,54 +467,79 @@
     .dock.v .line { width: 20px; height: 2px; margin: 0 0 4px; }
     .dock.h .dt { width: 40px; }
     .dock.h .line { width: 2px; height: 18px; margin: 0 4px; background: linear-gradient(180deg, ${SPECTRUM}); }
+
+    .seekline { position: fixed; display: none; height: ${SEEKLINE_H}px; pointer-events: auto; cursor: pointer; touch-action: none; }
+    .seekline.show { display: block; }
+    .seekline .track {
+      position: absolute; left: 0; right: 0; bottom: 4px; height: 3px; border-radius: 2px;
+      background: rgba(255, 255, 255, 0.32); box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.25);
+      transition: height .12s, bottom .12s;
+    }
+    .seekline .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: linear-gradient(90deg, ${SPECTRUM}); }
+    .seekline.active .track, .seekline:hover .track, .seekline.drag .track { height: 5px; bottom: 3px; }
+    .seekline .knob {
+      position: absolute; bottom: 0; width: 11px; height: 11px; margin-left: -5.5px; border-radius: 50%;
+      background: #fff; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.3); display: none;
+    }
+    .seekline:hover .knob, .seekline.drag .knob { display: block; }
+    .seekline .ht {
+      position: absolute; bottom: 15px; transform: translateX(-50%); padding: 4px 6px; border-radius: 4px;
+      font-size: 11px; color: #fff; background: rgba(17, 17, 19, 0.92); font-variant-numeric: tabular-nums;
+      white-space: nowrap; display: none; pointer-events: none;
+    }
+    .seekline:hover .ht, .seekline.drag .ht { display: block; }
   `;
 
   const DOCK_HTML = `
     <span class="dt">0:00</span>
     <span class="line"></span>
-    <button data-a="seek" data-s="-10" title="Voltar 10 segundos">−10</button>
-    <button data-a="seek" data-s="-5" title="Voltar 5 segundos">−5</button>
-    <button class="dp play" data-a="toggle" title="Reproduzir / pausar">${ICON.play}</button>
-    <button data-a="seek" data-s="5" title="Avançar 5 segundos">+5</button>
-    <button data-a="seek" data-s="10" title="Avançar 10 segundos">+10</button>
-    <button data-a="more" title="Mais controles: ir para um tempo exato, velocidade">${ICON.more}</button>
+    <button data-a="seek" data-s="-10" data-i18n-tip="back10">−10</button>
+    <button data-a="seek" data-s="-5" data-i18n-tip="back5">−5</button>
+    <button class="dp play" data-a="toggle" data-i18n-tip="playPause">${ICON.play}</button>
+    <button data-a="seek" data-s="5" data-i18n-tip="fwd5">+5</button>
+    <button data-a="seek" data-s="10" data-i18n-tip="fwd10">+10</button>
+    <button data-a="more" data-i18n-tip="more">${ICON.more}</button>
   `;
+
+  const SEEKLINE_HTML = '<div class="track"><div class="fill"></div></div><div class="knob"></div><div class="ht">0:00</div>';
 
   const PANEL_HTML = `
     <div class="seekbar">
       <span class="num cur">0:00</span>
-      <input class="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Posição no vídeo">
+      <input class="scrub" type="range" min="0" max="1000" step="1" value="0" data-i18n-aria="position">
       <span class="num end dur">0:00</span>
     </div>
-    <div class="row">
-      <button data-a="seek" data-s="-30" title="Voltar 30 segundos">−30</button>
-      <button data-a="seek" data-s="-10" title="Voltar 10 segundos (J)">−10</button>
-      <button data-a="seek" data-s="-5" title="Voltar 5 segundos (←)">−5</button>
-      <button data-a="frame" data-d="-1" title="Quadro anterior (,)">${ICON.prev}</button>
-      <button class="play" data-a="toggle" title="Reproduzir / pausar (K)">${ICON.play}</button>
-      <button data-a="frame" data-d="1" title="Próximo quadro (.)">${ICON.next}</button>
-      <button data-a="seek" data-s="5" title="Avançar 5 segundos (→)">+5</button>
-      <button data-a="seek" data-s="10" title="Avançar 10 segundos (L)">+10</button>
-      <button data-a="seek" data-s="30" title="Avançar 30 segundos">+30</button>
-      <span class="sep"></span>
-      <button data-a="lock" title="Impedir que o site desfaça seus avanços">${ICON.unlock}</button>
-      <button data-a="pip" title="Picture-in-picture">${ICON.pip}</button>
-      <button data-a="next" title="Controlar outro vídeo da página">${ICON.swap}</button>
-      <button data-a="close" title="Fechar (Esc)">${ICON.close}</button>
+    <div class="row transport">
+      <button data-a="seek" data-s="-30" data-i18n-tip="back30">−30</button>
+      <button data-a="seek" data-s="-10" data-i18n-tip="back10">−10</button>
+      <button data-a="seek" data-s="-5" data-i18n-tip="back5">−5</button>
+      <button data-a="frame" data-d="-1" data-i18n-tip="prevFrame">${ICON.prev}</button>
+      <button class="play" data-a="toggle" data-i18n-tip="playPause">${ICON.play}</button>
+      <button data-a="frame" data-d="1" data-i18n-tip="nextFrame">${ICON.next}</button>
+      <button data-a="seek" data-s="5" data-i18n-tip="fwd5">+5</button>
+      <button data-a="seek" data-s="10" data-i18n-tip="fwd10">+10</button>
+      <button data-a="seek" data-s="30" data-i18n-tip="fwd30">+30</button>
     </div>
-    <div class="row">
+    <div class="row tools">
       <form class="go" autocomplete="off">
-        <span>Ir para</span>
-        <span class="field fh" hidden><input data-u="h" inputmode="numeric" maxlength="2" placeholder="0" aria-label="Horas"><span class="unit">h</span></span>
-        <span class="field"><input data-u="m" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Minutos"><span class="unit">min</span></span>
-        <span class="field"><input data-u="s" inputmode="numeric" maxlength="2" placeholder="00" aria-label="Segundos"><span class="unit">seg</span></span>
-        <button type="submit" class="goBtn">Ir</button>
+        <span data-i18n="goTo">Ir para</span>
+        <span class="field fh" hidden><input data-u="h" inputmode="numeric" maxlength="2" placeholder="0" data-i18n-aria="hours"><span class="unit" data-i18n="unitH">h</span></span>
+        <span class="field"><input data-u="m" inputmode="numeric" maxlength="2" placeholder="00" data-i18n-aria="minutes"><span class="unit" data-i18n="unitM">min</span></span>
+        <span class="field"><input data-u="s" inputmode="numeric" maxlength="2" placeholder="00" data-i18n-aria="seconds"><span class="unit" data-i18n="unitS">seg</span></span>
+        <button type="submit" class="goBtn" data-i18n="go" data-i18n-tip="goTip">Ir</button>
       </form>
       <span class="sep"></span>
-      <span class="muted">Velocidade</span>
-      <button data-a="rate" data-d="-1" title="Mais lento (&lt;)">−</button>
-      <button class="rate num" data-a="rate1" title="Voltar para 1×">1×</button>
-      <button data-a="rate" data-d="1" title="Mais rápido (&gt;)">+</button>
+      <div class="speed">
+        <button class="rate" data-a="speedMenu" data-i18n-tip="speedTip"><span class="rv num">1×</span>${ICON.chevron}</button>
+        <div class="menu surface" hidden>
+          ${RATE_MENU.map((r) => `<button class="num" data-a="setRate" data-r="${r}">${r}×</button>`).join('')}
+        </div>
+      </div>
+      <span class="div"></span>
+      <button data-a="lock" data-i18n-tip="lock">${ICON.unlock}</button>
+      <button data-a="pip" data-i18n-tip="pip">${ICON.pip}</button>
+      <button data-a="next" data-i18n-tip="swap">${ICON.swap}</button>
+      <button data-a="close" data-i18n-tip="close">${ICON.close}</button>
     </div>
   `;
 
@@ -509,32 +553,41 @@
       ].map((d) => `${d} !important`).join(';'));
       if ('popover' in HTMLElement.prototype) host.popover = 'manual';
       shadowRoot = host.attachShadow({ mode: 'closed' });
-      shadowRoot.innerHTML = `<style>${CSS}</style><div class="hl"></div><div class="docks"></div><div class="toast surface"></div><div class="panel surface dim">${PANEL_HTML}</div>`;
+      shadowRoot.innerHTML = `<style>${CSS}</style><div class="hl"></div><div class="docks"></div>`
+        + `<div class="toast surface"></div><div class="panel surface dim">${PANEL_HTML}</div><div class="tip"></div>`;
+      const q = (sel) => shadowRoot.querySelector(sel);
       ui = {
-        docks: shadowRoot.querySelector('.docks'),
-        panel: shadowRoot.querySelector('.panel'),
-        toast: shadowRoot.querySelector('.toast'),
-        hl: shadowRoot.querySelector('.hl'),
-        scrub: shadowRoot.querySelector('.scrub'),
-        cur: shadowRoot.querySelector('.cur'),
-        dur: shadowRoot.querySelector('.dur'),
-        play: shadowRoot.querySelector('.panel .play'),
-        rate: shadowRoot.querySelector('.rate'),
-        go: shadowRoot.querySelector('.go'),
-        goH: shadowRoot.querySelector('.go [data-u="h"]'),
-        goM: shadowRoot.querySelector('.go [data-u="m"]'),
-        goS: shadowRoot.querySelector('.go [data-u="s"]'),
-        goHField: shadowRoot.querySelector('.go .fh'),
-        lock: shadowRoot.querySelector('[data-a="lock"]'),
+        docks: q('.docks'),
+        panel: q('.panel'),
+        toast: q('.toast'),
+        tip: q('.tip'),
+        hl: q('.hl'),
+        scrub: q('.scrub'),
+        cur: q('.cur'),
+        dur: q('.dur'),
+        play: q('.panel .play'),
+        rate: q('.rv'),
+        menu: q('.menu'),
+        go: q('.go'),
+        goH: q('.go [data-u="h"]'),
+        goM: q('.go [data-u="m"]'),
+        goS: q('.go [data-u="s"]'),
+        goHField: q('.go .fh'),
+        lock: q('[data-a="lock"]'),
       };
+      I18N?.apply(shadowRoot);
       wirePanel();
       wireDocks();
+      wireTips();
     }
     const parent = document.fullscreenElement && !(document.fullscreenElement instanceof HTMLMediaElement)
       && !host.popover ? document.fullscreenElement : document.documentElement;
     if (parent && host.parentNode !== parent) parent.appendChild(host);
     raiseHost();
   }
+
+  I18N?.load().then(() => { if (shadowRoot) I18N.apply(shadowRoot); });
+  I18N?.onChange(() => { if (shadowRoot) I18N.apply(shadowRoot); });
 
   // Re-entering the top layer puts us above whatever went fullscreen after us.
   function raiseHost() {
@@ -548,34 +601,44 @@
   const hostOpen = () => {
     try { return !!host?.isConnected && (!host.popover || host.matches(':popover-open')); } catch { return false; }
   };
-  const anyDockShown = () => [...docks.values()].some((d) => d.shown);
+  const anyDockShown = () => [...docks.values()].some((d) => d.shown || d.barShown);
 
   function maybeHideHost() {
     if (!host || panelOpen || anyDockShown() || ui.toast.classList.contains('show') || ui.hl.classList.contains('show')) return;
+    hideTip();
     try { if (host.popover && host.matches(':popover-open')) host.hidePopover(); } catch { /* ignore */ }
   }
 
-  for (const t of ['fullscreenchange', 'webkitfullscreenchange']) {
-    document.addEventListener(t, () => {
+  for (const type of ['fullscreenchange', 'webkitfullscreenchange']) {
+    document.addEventListener(type, () => {
       if (host?.isConnected && (panelOpen || anyDockShown() || ui.toast.classList.contains('show'))) ensureUI();
       for (const d of docks.values()) d.checkAt = 0;
     }, true);
   }
 
-  // Keys typed inside our panel must not reach page shortcuts (YouTube, Instagram, etc.).
+  // Keys typed inside our UI must not reach page shortcuts (YouTube, Instagram, etc.).
   // Registered at document_start, so it runs before page listeners on window.
-  for (const t of ['keydown', 'keyup', 'keypress']) {
-    window.addEventListener(t, (e) => {
+  for (const type of ['keydown', 'keyup', 'keypress']) {
+    window.addEventListener(type, (e) => {
       if (!host || e.target !== host) return;
       e.stopImmediatePropagation();
-      if (t === 'keydown') onPanelKey(e);
+      if (type === 'keydown') onPanelKey(e);
     }, true);
   }
+
+  window.addEventListener('pointerdown', (e) => {
+    if (ui && e.target !== host && !ui.menu.hidden) ui.menu.hidden = true;
+  }, true);
 
   function onPanelKey(e) {
     const el = shadowRoot.activeElement;
     const v = panelVideo?.deref();
-    if (e.key === 'Escape') { e.preventDefault(); togglePanel(false); return; }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (!ui.menu.hidden) ui.menu.hidden = true;
+      else togglePanel(false);
+      return;
+    }
     if (el?.closest?.('.go')) {
       if (e.key === 'Backspace' && el.value === '' && el.dataset.u) {
         const fields = goFields();
@@ -584,7 +647,7 @@
       }
       return;
     }
-    if (!v) return;
+    if (!v || !panelOpen) return;
     const map = {
       ArrowLeft: () => seekTo(v, v.currentTime - (e.shiftKey ? 1 : 5)),
       ArrowRight: () => seekTo(v, v.currentTime + (e.shiftKey ? 1 : 5)),
@@ -602,6 +665,60 @@
     if (fn && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); fn(); }
   }
 
+  // ---------------------------------------------------------------- tooltips (native title tooltips take ~1s)
+
+  let tipFor = null;
+
+  function wireTips() {
+    shadowRoot.addEventListener('pointerover', (e) => {
+      const el = e.target.closest?.('[data-tip]');
+      if (!el || el === tipFor) return;
+      tipFor = el;
+      clearTimeout(tipTimer);
+      tipTimer = setTimeout(() => showTip(el), 120);
+    });
+    shadowRoot.addEventListener('pointerout', (e) => {
+      const el = e.target.closest?.('[data-tip]');
+      if (el && !el.contains(e.relatedTarget)) hideTip();
+    });
+    shadowRoot.addEventListener('pointerdown', hideTip, true);
+  }
+
+  function showTip(el) {
+    if (!el.isConnected || !el.dataset.tip) return;
+    if (el.dataset.a === 'speedMenu' && !ui.menu.hidden) return;
+    ui.tip.textContent = el.dataset.tip;
+    ui.tip.classList.add('show');
+    const w = ui.tip.offsetWidth;
+    const h = ui.tip.offsetHeight;
+    const r = el.getBoundingClientRect();
+    let x;
+    let y;
+    const dock = el.closest('.dock.v');
+    if (dock) {
+      const dr = dock.getBoundingClientRect();
+      const leftFirst = dock.dataset.side === 'left';
+      const leftX = dr.left - w - 8;
+      const rightX = dr.right + 8;
+      x = leftFirst ? (leftX >= 4 ? leftX : rightX) : (rightX + w <= innerWidth - 4 ? rightX : leftX);
+      y = r.top + (r.height - h) / 2;
+    } else {
+      x = r.left + (r.width - w) / 2;
+      y = r.top - h - 6;
+      if (y < 4) y = r.bottom + 6;
+    }
+    ui.tip.style.left = `${Math.round(Math.min(Math.max(x, 4), innerWidth - w - 4))}px`;
+    ui.tip.style.top = `${Math.round(Math.min(Math.max(y, 4), innerHeight - h - 4))}px`;
+  }
+
+  function hideTip() {
+    clearTimeout(tipTimer);
+    tipFor = null;
+    ui?.tip.classList.remove('show');
+  }
+
+  // ---------------------------------------------------------------- panel
+
   const goFields = () => [ui.goHField.hidden ? null : ui.goH, ui.goM, ui.goS].filter(Boolean);
 
   function submitGo() {
@@ -610,7 +727,7 @@
     const withHours = !ui.goHField.hidden;
     if (goFields().every((f) => f.value === '')) {
       ui.goM.focus();
-      toast(v, 'Digite os minutos e os segundos');
+      toast(v, t('typeTime'));
       return;
     }
     const h = withHours ? Number(ui.goH.value) || 0 : 0;
@@ -619,7 +736,7 @@
     ui.goM.classList.toggle('bad', withHours && m > 59);
     ui.goS.classList.toggle('bad', sec > 59);
     if (sec > 59 || (withHours && m > 59)) {
-      toast(v, 'Minutos e segundos vão de 0 a 59');
+      toast(v, t('range59'));
       return;
     }
     seekTo(v, h * 3600 + m * 60 + sec);
@@ -636,10 +753,14 @@
       if (f.value.length === 2 && next) { next.focus(); next.select(); }
     });
     ui.go.addEventListener('focusin', (e) => e.target.select?.());
+
     const stop = (e) => e.stopPropagation();
-    for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'wheel', 'touchstart', 'touchend']) {
-      ui.panel.addEventListener(t, stop);
+    for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'wheel', 'touchstart', 'touchend']) {
+      ui.panel.addEventListener(type, stop);
     }
+    ui.panel.addEventListener('pointerdown', (e) => {
+      if (!e.target.closest('.speed')) ui.menu.hidden = true;
+    });
     ui.panel.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       const v = panelVideo?.deref();
@@ -647,12 +768,16 @@
       const a = b.dataset.a;
       if (a === 'close') return togglePanel(false);
       if (a === 'next') return cycleVideo();
+      if (a === 'speedMenu') {
+        ui.menu.hidden = !ui.menu.hidden;
+        hideTip();
+        return renderPanel();
+      }
       if (!v) return;
       if (a === 'seek') seekTo(v, v.currentTime + Number(b.dataset.s));
       else if (a === 'frame') exec({ type: 'frame', dir: Number(b.dataset.d), id: idOf(v) });
       else if (a === 'toggle') togglePlay(v);
-      else if (a === 'rate') stepRate(v, Number(b.dataset.d));
-      else if (a === 'rate1') setRate(v, 1);
+      else if (a === 'setRate') { setRate(v, Number(b.dataset.r)); ui.menu.hidden = true; }
       else if (a === 'lock') setLock(v, !v.hasAttribute(TIME_LOCK));
       else if (a === 'pip') pip(v);
       renderPanel();
@@ -668,12 +793,13 @@
       const v = panelVideo?.deref();
       if (!v) return;
       scrubbing = true;
-      const t = scrubTime(v);
-      ui.cur.textContent = fmt(t);
+      const time = scrubTime(v);
+      ui.cur.textContent = fmt(time);
+      ui.scrub.style.setProperty('--p', `${Number(ui.scrub.value) / 10}%`);
       const now = performance.now();
       if (now - lastScrubSeek > 200) {
         lastScrubSeek = now;
-        seekTo(v, t, { quiet: true });
+        seekTo(v, time, { quiet: true });
       }
     });
     ui.scrub.addEventListener('change', () => {
@@ -698,7 +824,7 @@
     pinnedRef = new WeakRef(next);
     panelVideo = new WeakRef(next);
     highlight(next);
-    toast(next, `Vídeo ${vids.indexOf(next) + 1} de ${vids.length}`);
+    toast(next, t('videoNofM', vids.indexOf(next) + 1, vids.length));
   }
 
   function highlight(v) {
@@ -738,7 +864,7 @@
   function togglePanel(show = !panelOpen, video = null) {
     if (show) {
       const v = video || current();
-      if (!v) { flashMessage('Nenhum vídeo encontrado'); return; }
+      if (!v) { flashMessage(t('noVideo')); return; }
       if (video) pinnedRef = new WeakRef(video);
       panelVideo = new WeakRef(v);
       panelOpen = true;
@@ -749,7 +875,11 @@
       ensureLoop();
     } else {
       panelOpen = false;
-      if (ui) ui.panel.classList.remove('open');
+      if (ui) {
+        ui.panel.classList.remove('open');
+        ui.menu.hidden = true;
+      }
+      hideTip();
       maybeHideHost();
     }
   }
@@ -766,7 +896,7 @@
   }
 
   function panelTick(now) {
-    if (now - lastRetarget > 1000 && !scrubbing && !shadowRoot.activeElement) {
+    if (now - lastRetarget > 1000 && !scrubbing && !shadowRoot.activeElement && ui.menu.hidden) {
       lastRetarget = now;
       const v = pinned() || bestVideo()?.video;
       if (v) panelVideo = new WeakRef(v);
@@ -782,7 +912,7 @@
       panelVideo = null;
       const next = bestVideo()?.video;
       if (next) panelVideo = new WeakRef(next);
-      else return togglePanel(false);
+      else togglePanel(false);
       return;
     }
     const [lo, hi] = range(v);
@@ -791,16 +921,20 @@
       ui.scrub.value = String(hi > lo ? Math.round(((v.currentTime - lo) / (hi - lo)) * 1000) : 0);
     }
     ui.scrub.style.setProperty('--p', `${Number(ui.scrub.value) / 10}%`);
-    ui.dur.textContent = Number.isFinite(v.duration) ? fmt(hi) : 'ao vivo';
+    ui.dur.textContent = Number.isFinite(v.duration) ? fmt(hi) : t('live');
     ui.goHField.hidden = !(hi >= 3600);
     setIcon(ui.play, v.paused || v.ended ? 'play' : 'pause');
-    ui.rate.textContent = `${Math.round(v.playbackRate * 100) / 100}×`;
+    const rate = Math.round(v.playbackRate * 100) / 100;
+    ui.rate.textContent = `${rate}×`;
+    if (!ui.menu.hidden) {
+      for (const b of ui.menu.children) b.classList.toggle('on', Math.abs(Number(b.dataset.r) - rate) < 0.01);
+    }
     const locked = v.hasAttribute(TIME_LOCK);
     setIcon(ui.lock, locked ? 'lock' : 'unlock');
     ui.lock.classList.toggle('on', locked);
 
     const r = v.getBoundingClientRect();
-    const pw = Math.min(Math.max(r.width - 16, 360), 620, innerWidth - 16);
+    const pw = Math.min(Math.max(r.width - 16, 440), 620, innerWidth - 16);
     ui.panel.style.width = `${pw}px`;
     const ph = ui.panel.offsetHeight;
     const onScreen = visibleArea(r) > 0;
@@ -810,11 +944,12 @@
     ui.panel.style.top = `${Math.max(top, 8)}px`;
   }
 
-  // ---------------------------------------------------------------- dock: compact controls always beside each video
+  // ---------------------------------------------------------------- dock + seekline: always-on controls per video
 
   const GAP = 8;
   const docks = new Map();
   let dockOn = true;
+  let seekbarOn = true;
   let scanTimer = 0;
 
   const topHost = (() => {
@@ -827,35 +962,46 @@
   })();
 
   const template = () => globalThis.__cavTemplates?.match(location.hostname, location.pathname)
-    ?? { id: 'default', name: 'Padrão', place: ['inside'] };
+    ?? { id: 'default', place: ['inside'] };
+
+  const DEFAULTS = { dockEnabled: true, seekbarEnabled: true, dockDisabledHosts: [] };
 
   function applySettings(s) {
-    dockOn = s.dockEnabled !== false && !(s.dockDisabledHosts || []).includes(topHost);
+    const siteOff = (s.dockDisabledHosts || []).includes(topHost);
+    dockOn = s.dockEnabled !== false && !siteOff;
+    seekbarOn = s.seekbarEnabled !== false && !siteOff;
     scanDocks();
   }
   try {
-    chrome.storage.sync.get({ dockEnabled: true, dockDisabledHosts: [] }, applySettings);
+    chrome.storage.sync.get(DEFAULTS, applySettings);
     chrome.storage.onChanged.addListener((changes, area) => {
-      if (area !== 'sync' || !(changes.dockEnabled || changes.dockDisabledHosts)) return;
-      chrome.storage.sync.get({ dockEnabled: true, dockDisabledHosts: [] }, applySettings);
+      if (area !== 'sync' || !Object.keys(DEFAULTS).some((k) => changes[k])) return;
+      chrome.storage.sync.get(DEFAULTS, applySettings);
     });
   } catch { /* storage unavailable (e.g. extension reloaded) */ }
 
   function scanDocks() {
     const seen = new Set();
-    if (dockOn && !document.hidden && template().place.length) {
+    const tpl = template();
+    const wanted = (dockOn && tpl.place.length) || (seekbarOn && tpl.seekbar);
+    if (wanted && !document.hidden) {
       for (const v of collectVideos(false)) {
         if (!(v.currentSrc || v.src || v.srcObject)) continue;
         const r = v.getBoundingClientRect();
         if (r.width < 180 || r.height < 120 || visibleArea(r) === 0) continue;
         const id = idOf(v);
         seen.add(id);
-        if (!docks.has(id)) docks.set(id, { id, ref: new WeakRef(v), el: null, orient: '', place: null, visible: false, checkAt: 0, hoverUntil: 0, shown: false });
+        if (!docks.has(id)) {
+          docks.set(id, {
+            id, ref: new WeakRef(v), el: null, bar: null, orient: '', place: null, visible: false,
+            checkAt: 0, hoverUntil: 0, shown: false, barShown: false, drag: false, dragP: 0,
+          });
+        }
       }
     }
-    for (const [id, d] of docks) if (!seen.has(id)) removeDock(d);
+    for (const [id, d] of docks) if (!seen.has(id) && !d.drag) removeDock(d);
     if (docks.size) ensureLoop();
-    else maybeHideHost();
+    else if (ui) maybeHideHost();
   }
 
   setInterval(scanDocks, 1000);
@@ -867,6 +1013,7 @@
 
   function removeDock(d) {
     d.el?.remove();
+    d.bar?.remove();
     docks.delete(d.id);
   }
 
@@ -884,22 +1031,6 @@
     return chain;
   }
 
-  // False when the video is clipped (carousel), covered by a dialog, or off screen.
-  function isVideoVisible(v, r) {
-    if (visibleArea(r) === 0) return false;
-    const chain = mediaChain(v, r);
-    const l = Math.max(r.left, 0);
-    const rt = Math.min(r.right, innerWidth);
-    const t = Math.max(r.top, 0);
-    const b = Math.min(r.bottom, innerHeight);
-    for (const [fx, fy] of [[0.5, 0.5], [0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) {
-      const hit = document.elementFromPoint(l + (rt - l) * fx, t + (b - t) * fy);
-      if (!hit) continue;
-      if (hit === host || chain.some((a) => a === hit || a.contains(hit)) || isOverlayOf(hit, r)) return true;
-    }
-    return false;
-  }
-
   // Click-catching layers placed over the video elsewhere in the DOM have (almost) its exact bounds.
   function isOverlayOf(hit, r) {
     let el = hit;
@@ -910,6 +1041,22 @@
       const inter = iw * ih;
       const union = o.width * o.height + r.width * r.height - inter;
       if (union > 0 && inter / union >= 0.7) return true;
+    }
+    return false;
+  }
+
+  // False when the video is clipped (carousel), covered by a dialog, or off screen.
+  function isVideoVisible(v, r) {
+    if (visibleArea(r) === 0) return false;
+    const chain = mediaChain(v, r);
+    const l = Math.max(r.left, 0);
+    const rt = Math.min(r.right, innerWidth);
+    const tp = Math.max(r.top, 0);
+    const b = Math.min(r.bottom, innerHeight);
+    for (const [fx, fy] of [[0.5, 0.5], [0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) {
+      const hit = document.elementFromPoint(l + (rt - l) * fx, tp + (b - tp) * fy);
+      if (!hit) continue;
+      if (hit === host || chain.some((a) => a === hit || a.contains(hit)) || isOverlayOf(hit, r)) return true;
     }
     return false;
   }
@@ -966,15 +1113,18 @@
     return null;
   }
 
-  function choosePlace(d, v, r) {
+  function inFullscreen(v) {
     const fs = document.fullscreenElement;
-    let places = template().place;
-    if (fs) {
-      let inFs = false;
-      for (let el = v; el; el = composedParent(el)) if (el === fs) { inFs = true; break; }
-      places = inFs ? ['inside'] : [];
-    }
-    d.visible = isVideoVisible(v, r);
+    if (!fs) return null;
+    for (let el = v; el; el = composedParent(el)) if (el === fs) return true;
+    return false;
+  }
+
+  function choosePlace(d, v, r) {
+    const fs = inFullscreen(v);
+    let places = dockOn ? template().place : [];
+    if (fs !== null) places = fs ? places.filter((p) => p === 'inside') : [];
+    d.visible = fs === false ? false : isVideoVisible(v, r);
     d.place = null;
     if (!d.visible) return;
     for (const p of places) {
@@ -989,49 +1139,102 @@
     d.el?.classList.remove('show');
   }
 
+  function hideBar(d) {
+    if (!d.barShown) return;
+    d.barShown = false;
+    d.bar?.classList.remove('show');
+  }
+
   function renderDocks(now) {
     for (const d of docks.values()) {
       const v = d.ref.deref();
       if (!v || !v.isConnected) { removeDock(d); continue; }
       const r = v.getBoundingClientRect();
-      if (now >= d.checkAt) {
+      if (now >= d.checkAt && !d.drag) {
         if (d.shown) d.el.classList.remove('show');
+        if (d.barShown) d.bar.classList.remove('show');
         choosePlace(d, v, r);
         if (d.shown) d.el.classList.add('show');
+        if (d.barShown) d.bar.classList.add('show');
         d.checkAt = now + 400;
       }
-      const box = d.place && d.visible ? dockBox(d.place, r) : null;
-      if (!box || (panelOpen && d.place === 'inside' && panelVideo?.deref() === v)) { hideDock(d); continue; }
-      if (d.place === 'inside') {
-        const overVideo = mouse.x >= r.left && mouse.x <= r.right && mouse.y >= r.top && mouse.y <= r.bottom;
-        if (overVideo || d.el?.matches(':hover')) d.hoverUntil = now + 1500;
-        if (now > d.hoverUntil) { hideDock(d); continue; }
-      }
-      if (!hostOpen()) ensureUI();
-      if (!d.el || d.orient !== box.orient) {
-        d.el?.remove();
-        d.el = document.createElement('div');
-        d.el.className = `dock surface ${box.orient}`;
-        d.el.dataset.id = String(d.id);
-        d.el.innerHTML = DOCK_HTML;
-        d.orient = box.orient;
-        ui.docks.appendChild(d.el);
-      }
-      d.el.style.left = `${Math.round(box.x)}px`;
-      d.el.style.top = `${Math.round(box.y)}px`;
-      const t = fmt(v.currentTime);
-      const dt = d.el.firstElementChild;
-      if (dt.textContent !== t) dt.textContent = t;
-      setIcon(d.el.querySelector('.dp'), v.paused || v.ended ? 'play' : 'pause');
-      if (!d.shown) { d.shown = true; d.el.classList.add('show'); }
+      const overVideo = mouse.x >= r.left && mouse.x <= r.right && mouse.y >= r.top && mouse.y <= r.bottom;
+      renderSeekline(d, v, r, overVideo);
+      renderDock(d, v, r, now, overVideo);
     }
     if (!anyDockShown()) maybeHideHost();
   }
 
+  function renderDock(d, v, r, now, overVideo) {
+    const box = d.place && d.visible ? dockBox(d.place, r) : null;
+    if (!box || (panelOpen && d.place === 'inside' && panelVideo?.deref() === v)) return hideDock(d);
+    if (d.place === 'inside') {
+      if (overVideo || d.el?.matches(':hover')) d.hoverUntil = now + 1500;
+      if (now > d.hoverUntil) return hideDock(d);
+    }
+    if (!hostOpen()) ensureUI();
+    if (!d.el || d.orient !== box.orient) {
+      d.el?.remove();
+      d.el = document.createElement('div');
+      d.el.className = `dock surface ${box.orient}`;
+      d.el.dataset.id = String(d.id);
+      d.el.innerHTML = DOCK_HTML;
+      I18N?.apply(d.el);
+      d.orient = box.orient;
+      ui.docks.appendChild(d.el);
+    }
+    d.el.dataset.side = d.place === 'left' ? 'left' : 'right';
+    d.el.style.left = `${Math.round(box.x)}px`;
+    d.el.style.top = `${Math.round(box.y)}px`;
+    const time = fmt(v.currentTime);
+    const dt = d.el.firstElementChild;
+    if (dt.textContent !== time) dt.textContent = time;
+    setIcon(d.el.querySelector('.dp'), v.paused || v.ended ? 'play' : 'pause');
+    if (!d.shown) { d.shown = true; d.el.classList.add('show'); }
+  }
+
+  // Thin progress bar along the bottom edge, for sites that don't show one (Instagram, Reels...).
+  function renderSeekline(d, v, r, overVideo) {
+    const dur = v.duration;
+    const fs = inFullscreen(v);
+    const want = seekbarOn && template().seekbar && d.visible && fs !== false
+      && Number.isFinite(dur) && dur > 0 && r.width >= 160
+      && r.bottom <= innerHeight + 1 && r.bottom - SEEKLINE_H >= 0;
+    if (!want && !d.drag) return hideBar(d);
+    if (!hostOpen()) ensureUI();
+    if (!d.bar) {
+      d.bar = document.createElement('div');
+      d.bar.className = 'seekline';
+      d.bar.dataset.id = String(d.id);
+      d.bar.innerHTML = SEEKLINE_HTML;
+      ui.docks.appendChild(d.bar);
+    }
+    const inset = Math.min(12, r.width * 0.04);
+    const w = r.width - inset * 2;
+    d.bar.style.left = `${Math.round(r.left + inset)}px`;
+    d.bar.style.top = `${Math.round(r.bottom - SEEKLINE_H)}px`;
+    d.bar.style.width = `${Math.round(w)}px`;
+    const p = d.drag ? d.dragP : Math.min(Math.max(v.currentTime / dur, 0), 1);
+    const fill = d.bar.firstElementChild.firstElementChild;
+    fill.style.width = `${p * 100}%`;
+    fill.style.backgroundSize = `${Math.round(w)}px 100%`;
+    d.bar.children[1].style.left = `${p * 100}%`;
+    d.bar.classList.toggle('active', overVideo);
+    if (!d.barShown) { d.barShown = true; d.bar.classList.add('show'); }
+  }
+
+  function setHoverTime(bar, p, dur) {
+    const ht = bar.lastElementChild;
+    ht.textContent = fmt(p * dur);
+    const w = bar.offsetWidth;
+    const half = ht.offsetWidth / 2;
+    ht.style.left = `${Math.min(Math.max(p * w, half), w - half)}px`;
+  }
+
   function wireDocks() {
     const stop = (e) => e.stopPropagation();
-    for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'wheel', 'touchstart', 'touchend']) {
-      ui.docks.addEventListener(t, stop);
+    for (const type of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'wheel', 'touchstart', 'touchend']) {
+      ui.docks.addEventListener(type, stop);
     }
     ui.docks.addEventListener('click', (e) => {
       const b = e.target.closest('button');
@@ -1044,6 +1247,56 @@
       else if (a === 'toggle') togglePlay(v);
       else if (a === 'more') togglePanel(true, v);
       if (a !== 'more') b.blur();
+    });
+
+    const barTarget = (e) => {
+      const bar = e.target.closest?.('.seekline');
+      const d = bar && docks.get(Number(bar.dataset.id));
+      const v = d?.ref.deref();
+      return bar && d && v && Number.isFinite(v.duration) ? { bar, d, v } : null;
+    };
+    const ratio = (bar, x) => {
+      const rr = bar.getBoundingClientRect();
+      return Math.min(Math.max((x - rr.left) / rr.width, 0), 1);
+    };
+
+    ui.docks.addEventListener('pointermove', (e) => {
+      const hit = barTarget(e);
+      if (hit && !hit.d.drag) setHoverTime(hit.bar, ratio(hit.bar, e.clientX), hit.v.duration);
+    });
+
+    ui.docks.addEventListener('pointerdown', (e) => {
+      const hit = barTarget(e);
+      if (!hit || e.button !== 0) return;
+      const { bar, d, v } = hit;
+      e.preventDefault();
+      bar.setPointerCapture(e.pointerId);
+      d.drag = true;
+      bar.classList.add('drag');
+      lastActive.set(v, Date.now());
+      let lastSeek = 0;
+      const update = (ev, final) => {
+        d.dragP = ratio(bar, ev.clientX);
+        setHoverTime(bar, d.dragP, v.duration);
+        const now = performance.now();
+        if (final || now - lastSeek > 150) {
+          lastSeek = now;
+          seekTo(v, d.dragP * v.duration, { quiet: !final });
+        }
+      };
+      const move = (ev) => update(ev, false);
+      const up = (ev) => {
+        update(ev, true);
+        d.drag = false;
+        bar.classList.remove('drag');
+        bar.removeEventListener('pointermove', move);
+        bar.removeEventListener('pointerup', up);
+        bar.removeEventListener('pointercancel', up);
+      };
+      bar.addEventListener('pointermove', move);
+      bar.addEventListener('pointerup', up);
+      bar.addEventListener('pointercancel', up);
+      update(e, false);
     });
   }
 
@@ -1062,13 +1315,26 @@
     exec,
     docks() {
       return [...docks.values()].map((d) => {
-        const r = d.el?.getBoundingClientRect();
-        return { id: d.id, place: d.place, shown: d.shown, box: r && d.shown ? { x: r.x, y: r.y, w: r.width, h: r.height } : null };
+        const r = d.shown ? d.el.getBoundingClientRect() : null;
+        const br = d.barShown ? d.bar.getBoundingClientRect() : null;
+        return {
+          id: d.id,
+          place: d.place,
+          shown: d.shown,
+          box: r && { x: r.x, y: r.y, w: r.width, h: r.height },
+          bar: br && { x: br.x, y: br.y, w: br.width, h: br.height },
+        };
       });
     },
+    ui(sel) {
+      const el = shadowRoot?.querySelector(sel);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { text: el.textContent.trim(), tip: el.dataset.tip ?? null, hidden: el.hidden, x: r.x, y: r.y, w: r.width, h: r.height };
+    },
     siteInfo() {
-      const t = template();
-      return { template: t.name, dockable: t.place.length > 0, dockOn, host: topHost };
+      const tpl = template();
+      return { template: t(`tpl_${tpl.id}`), dockable: tpl.place.length > 0, seekbar: !!tpl.seekbar, dockOn, host: topHost };
     },
     parseTime: (text, v) => parseTime(text, v ?? { currentTime: 0, duration: 100, seekable: { length: 0 } }),
   };
