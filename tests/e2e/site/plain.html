@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><title>plain</title></head>
+<body style="margin:0;background:#111;color:#eee;font-family:sans-serif">
+<video id="v" src="v.webm" muted playsinline preload="auto" width="640" height="360" style="display:block"></video>
+<p>Página sem bloqueios, para testar cada botão.</p>
+<button id="native30" onclick="document.getElementById('v').currentTime = 30">controle do site: ir para 0:30</button>
+<script>
+  window.__keys = 0;
+  window.addEventListener('keydown', () => { window.__keys++; });
+</script>
+</body></html>

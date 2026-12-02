@@ -316,6 +316,7 @@
     detect,
     SUPPORTED,
     NAMES,
+    MESSAGES,
     get lang() { return lang; },
   };
 })();

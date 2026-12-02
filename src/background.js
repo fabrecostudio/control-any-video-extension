@@ -21,7 +21,7 @@ async function bestFrame(tabId) {
   return best;
 }
 
-chrome.commands.onCommand.addListener(async (command, tab) => {
+async function runCommand(command, tab) {
   const cmd = COMMANDS[command];
   if (!cmd) return;
   try {
@@ -36,7 +36,11 @@ chrome.commands.onCommand.addListener(async (command, tab) => {
   } catch {
     // Restricted pages (chrome://, Web Store) can't be scripted.
   }
-});
+}
+
+chrome.commands.onCommand.addListener(runCommand);
+// Lets the E2E suite drive the same code path a keyboard shortcut takes.
+globalThis.__cavRunCommand = runCommand;
 
 // Content scripts aren't present in tabs that were open before install; inject them now.
 chrome.runtime.onInstalled.addListener(async () => {
@@ -44,6 +48,6 @@ chrome.runtime.onInstalled.addListener(async () => {
   for (const tab of tabs) {
     const target = { tabId: tab.id, allFrames: true };
     chrome.scripting.executeScript({ target, files: ['src/guard.js'], world: 'MAIN' }).catch(() => {});
-    chrome.scripting.executeScript({ target, files: ['src/i18n.js', 'src/templates.js', 'src/content.js'] }).catch(() => {});
+    chrome.scripting.executeScript({ target, files: ['src/util.js', 'src/i18n.js', 'src/templates.js', 'src/content.js'] }).catch(() => {});
   }
 });

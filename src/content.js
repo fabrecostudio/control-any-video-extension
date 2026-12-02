@@ -5,7 +5,6 @@
 
   const TIME_LOCK = 'data-cav-time-lock';
   const RATE_LOCK = 'data-cav-rate-lock';
-  const RATE_STEPS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 8, 16];
   const RATE_MENU = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3, 3.5, 4];
   const I18N = globalThis.__cavI18n;
   const t = (key, ...args) => (I18N ? I18N.t(key, ...args) : key);
@@ -119,57 +118,20 @@
     return best ? { video: best, score: bestScore } : null;
   }
 
-  // ---------------------------------------------------------------- helpers
-
-  const fmt = (t) => {
-    if (!Number.isFinite(t)) return '--:--';
-    t = Math.max(0, Math.floor(t));
-    const h = Math.floor(t / 3600);
-    const m = Math.floor((t % 3600) / 60);
-    const s = String(t % 60).padStart(2, '0');
-    return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
-  };
-
-  function range(v) {
-    const d = v.duration;
-    if (Number.isFinite(d) && d > 0) return [0, d];
-    const s = v.seekable;
-    if (s && s.length) return [s.start(0), s.end(s.length - 1)];
-    return [0, Number.isFinite(v.currentTime) ? Math.max(v.currentTime, 0) : 0];
-  }
-
-  // Accepts "83", "1:23", "1:02:03", "1h2m3s", "90s", "50%", and relative "+30" / "-1:00".
-  function parseTime(text, v) {
-    let s = String(text ?? '').trim().toLowerCase().replace(',', '.');
-    if (!s) return null;
-    let sign = 0;
-    if (s[0] === '+' || s[0] === '-') {
-      sign = s[0] === '+' ? 1 : -1;
-      s = s.slice(1).trim();
-    }
-    let secs;
-    if (s.endsWith('%')) {
-      const p = parseFloat(s);
-      const [lo, hi] = range(v);
-      if (!Number.isFinite(p)) return null;
-      secs = ((hi - lo) * p) / 100;
-      return sign ? v.currentTime + sign * secs : lo + secs;
-    }
-    if (/[hms]/.test(s)) {
-      const m = s.match(/^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+(?:\.\d+)?)\s*m(?:in)?)?\s*(?:(\d+(?:\.\d+)?)\s*s)?$/);
-      if (!m || !(m[1] || m[2] || m[3])) return null;
-      secs = (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
-    } else {
-      const parts = s.split(':');
-      if (parts.length > 3 || parts.some((p) => !/^\d+(\.\d+)?$/.test(p))) return null;
-      secs = parts.reduce((acc, p) => acc * 60 + parseFloat(p), 0);
-    }
-    return sign ? v.currentTime + sign * secs : secs;
-  }
+  const { fmt, range, parseTime, goTime, onlyDigits } = globalThis.__cavUtil;
 
   // ---------------------------------------------------------------- actions
 
   const seekTokens = new WeakMap();
+
+  // A seek right after the user touched the page (e.g. the site's own progress bar) is the
+  // user's choice, not the site undoing ours, so verification stops there.
+  let lastUserInput = 0;
+  for (const type of ['pointerdown', 'keydown']) {
+    window.addEventListener(type, (e) => {
+      if (e.isTrusted && e.target !== host) lastUserInput = performance.now();
+    }, true);
+  }
 
   function seekTo(v, t, { quiet = false } = {}) {
     if (!Number.isFinite(t)) return;
@@ -190,7 +152,7 @@
     let polls = 0;
 
     const tick = () => {
-      if (seekTokens.get(v) !== token || !v.isConnected) return;
+      if (seekTokens.get(v) !== token || !v.isConnected || lastUserInput > started) return;
       polls++;
       if (v.seeking) {
         if (polls < 40) setTimeout(tick, 150);
@@ -235,11 +197,7 @@
   }
 
   function stepRate(v, dir) {
-    const cur = v.playbackRate;
-    const next = dir > 0
-      ? RATE_STEPS.find((r) => r > cur + 0.001) ?? cur
-      : [...RATE_STEPS].reverse().find((r) => r < cur - 0.001) ?? cur;
-    setRate(v, next);
+    setRate(v, globalThis.__cavUtil.stepRate(v.playbackRate, dir));
   }
 
   function togglePlay(v) {
@@ -279,6 +237,7 @@
       current: v.currentTime,
       start: lo,
       end: hi,
+      domId: v.id || null,
       live: !Number.isFinite(v.duration),
       paused: v.paused || v.ended,
       rate: v.playbackRate,
@@ -724,29 +683,24 @@
   function submitGo() {
     const v = panelVideo?.deref();
     if (!v) return;
-    const withHours = !ui.goHField.hidden;
-    if (goFields().every((f) => f.value === '')) {
+    const res = goTime({ h: ui.goH.value, m: ui.goM.value, s: ui.goS.value }, !ui.goHField.hidden);
+    ui.goM.classList.toggle('bad', res.bad.includes('m'));
+    ui.goS.classList.toggle('bad', res.bad.includes('s'));
+    if (res.error === 'empty') {
       ui.goM.focus();
       toast(v, t('typeTime'));
-      return;
-    }
-    const h = withHours ? Number(ui.goH.value) || 0 : 0;
-    const m = Number(ui.goM.value) || 0;
-    const sec = Number(ui.goS.value) || 0;
-    ui.goM.classList.toggle('bad', withHours && m > 59);
-    ui.goS.classList.toggle('bad', sec > 59);
-    if (sec > 59 || (withHours && m > 59)) {
+    } else if (res.error) {
       toast(v, t('range59'));
-      return;
+    } else {
+      seekTo(v, res.time);
     }
-    seekTo(v, h * 3600 + m * 60 + sec);
   }
 
   function wirePanel() {
     ui.go.addEventListener('submit', (e) => { e.preventDefault(); submitGo(); });
     ui.go.addEventListener('input', (e) => {
       const f = e.target;
-      f.value = f.value.replace(/\D/g, '').slice(0, 2);
+      f.value = onlyDigits(f.value);
       f.classList.remove('bad');
       const fields = goFields();
       const next = fields[fields.indexOf(f) + 1];
@@ -1330,7 +1284,7 @@
       const el = shadowRoot?.querySelector(sel);
       if (!el) return null;
       const r = el.getBoundingClientRect();
-      return { text: el.textContent.trim(), tip: el.dataset.tip ?? null, hidden: el.hidden, x: r.x, y: r.y, w: r.width, h: r.height };
+      return { text: el.textContent.trim(), value: el.value ?? null, cls: el.className, tip: el.dataset.tip ?? null, hidden: el.hidden, x: r.x, y: r.y, w: r.width, h: r.height };
     },
     siteInfo() {
       const tpl = template();

@@ -103,18 +103,33 @@ src/background.js  # atalhos globais: escolhe o frame com o vídeo mais relevant
 src/popup.*        # popup da extensão
 src/options.*      # página de configurações
 src/tips.js        # tooltips rápidos das páginas da extensão
+src/util.js        # funções puras (tempo, velocidade, validação), cobertas por testes unitários
 _locales/          # nome, descrição e atalhos traduzidos (manifest)
 ```
 
-Para rodar os testes E2E (Chromium do Playwright com a extensão carregada, páginas que tentam impedir o avanço e páginas que imitam o layout do Instagram e do YouTube nos domínios reais):
+### Testes
 
 ```bash
 npm install
-npx playwright install chromium
-npm run test:video   # gera tests/site/v.webm (precisa de ffmpeg)
-npm test
+npx playwright install chromium   # uma vez
+npm run test:video                # gera os vídeos de teste (precisa de ffmpeg), uma vez
+npm test                          # unitários + E2E
 ```
 
-Se preferir usar um Chrome que já está instalado, passe o caminho do executável: `CHROME_PATH=/caminho/do/chrome npm test`.
+- `npm run test:unit` roda os testes unitários (`node --test`, sem navegador): formatação e interpretação de tempo, validação de min/seg, passos de velocidade, templates de sites, traduções completas nos três idiomas e integridade do `manifest.json`.
+- `npm run test:e2e` roda as suítes E2E em Chromium **headless**, sem abrir janela, com a extensão carregada. Para rodar só algumas: `node tests/e2e/run-all.mjs panel popup`.
+
+| Suíte | O que cobre |
+| --- | --- |
+| `blocking` | sites que desfazem o avanço, sobrescrevem `currentTime`, forçam 1×, escondem o vídeo em shadow DOM fechado ou iframe de outro domínio; avanço feito pelo próprio usuário logo depois de um nosso |
+| `panel` | todos os botões do painel, "Ir para" (incluindo horas), menu de velocidade, cadeado, picture-in-picture, trocar vídeo, fechar, teclado e tooltips |
+| `dock` | barra lateral em cada layout (feed e Reels do Instagram, YouTube, site genérico), todos os botões dela, barra de progresso (clique e arraste), vídeo coberto por modal e janela estreita |
+| `popup` | todos os controles do popup, escolha entre vários vídeos, liga/desliga por site, links, páginas sem vídeo e páginas restritas, idiomas |
+| `options` | idioma (e efeito nas páginas abertas), chaves globais, lista de sites desligados, link de atalhos |
+| `shortcuts` | teclas declaradas e cada comando executado numa página, inclusive dentro de iframe |
+
+Sobre os atalhos: o Chromium headless não passa teclas simuladas pelo sistema de atalhos do navegador, então `Alt+Shift+…` não pode ser "apertado" no teste. A suíte confere as teclas registradas e executa o mesmo handler que o `chrome.commands` chama.
+
+Prints de cada etapa: `SHOTS_DIR=/alguma/pasta npm run test:e2e`. Para usar um Chrome já instalado no lugar do Chromium do Playwright: `CHROME_PATH=/caminho/do/chrome npm test`.
 
 `npm run zip` gera `dist/control-any-video.zip` para distribuir ou publicar na Chrome Web Store / Edge Add-ons.

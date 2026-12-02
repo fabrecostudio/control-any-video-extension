@@ -1,5 +1,5 @@
 node_modules/
 dist/
-tests/site/*.webm
-tests/site/*.mp4
+tests/e2e/site/*.webm
+tests/e2e/site/*.mp4
 .DS_Store

@@ -1,5 +1,6 @@
 const $ = (s) => document.querySelector(s);
 const { t } = globalThis.__cavI18n;
+const { fmt, goTime, onlyDigits } = globalThis.__cavUtil;
 const keyOf = (v) => `${v.frameId}:${v.id}`;
 const ICON = {
   play: '<svg viewBox="0 0 16 16"><path d="M5 3.2v9.6L12.6 8z" fill="currentColor"/></svg>',
@@ -11,15 +12,6 @@ let tabHost = '';
 let videos = [];
 let selected = null;
 let scrubbing = false;
-
-const fmt = (t) => {
-  if (!Number.isFinite(t)) return '--:--';
-  t = Math.max(0, Math.floor(t));
-  const h = Math.floor(t / 3600);
-  const m = Math.floor((t % 3600) / 60);
-  const s = String(t % 60).padStart(2, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
-};
 
 async function listVideos() {
   const results = await chrome.scripting.executeScript({
@@ -36,7 +28,7 @@ async function load() {
     if (results.every((r) => r.result == null)) {
       const target = { tabId, allFrames: true };
       await chrome.scripting.executeScript({ target, files: ['src/guard.js'], world: 'MAIN' }).catch(() => {});
-      await chrome.scripting.executeScript({ target, files: ['src/i18n.js', 'src/templates.js', 'src/content.js'] });
+      await chrome.scripting.executeScript({ target, files: ['src/util.js', 'src/i18n.js', 'src/templates.js', 'src/content.js'] });
       results = await listVideos();
     }
   } catch {
@@ -130,7 +122,7 @@ $('#lock').addEventListener('change', (e) => exec({ type: 'lock', on: e.target.c
 const goFields = () => [$('#goHField').hidden ? null : $('#goH'), $('#goM'), $('#goS')].filter(Boolean);
 $('#goForm').addEventListener('input', (e) => {
   const f = e.target;
-  f.value = f.value.replace(/\D/g, '').slice(0, 2);
+  f.value = onlyDigits(f.value);
   f.classList.remove('bad');
   const fields = goFields();
   const next = fields[fields.indexOf(f) + 1];
@@ -144,15 +136,11 @@ $('#goForm').addEventListener('keydown', (e) => {
 $('#goForm').addEventListener('focusin', (e) => e.target.select?.());
 $('#goForm').addEventListener('submit', (e) => {
   e.preventDefault();
-  const withHours = !$('#goHField').hidden;
-  if (goFields().every((f) => f.value === '')) return $('#goM').focus();
-  const h = withHours ? Number($('#goH').value) || 0 : 0;
-  const m = Number($('#goM').value) || 0;
-  const sec = Number($('#goS').value) || 0;
-  $('#goM').classList.toggle('bad', withHours && m > 59);
-  $('#goS').classList.toggle('bad', sec > 59);
-  if (sec > 59 || (withHours && m > 59)) return;
-  exec({ type: 'seekTo', t: h * 3600 + m * 60 + sec });
+  const res = goTime({ h: $('#goH').value, m: $('#goM').value, s: $('#goS').value }, !$('#goHField').hidden);
+  $('#goM').classList.toggle('bad', res.bad.includes('m'));
+  $('#goS').classList.toggle('bad', res.bad.includes('s'));
+  if (res.error === 'empty') return $('#goM').focus();
+  if (!res.error) exec({ type: 'seekTo', t: res.time });
 });
 $('#scrub').addEventListener('input', () => {
   scrubbing = true;
