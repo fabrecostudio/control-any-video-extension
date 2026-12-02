@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Control Any Video",
   "short_name": "AnyVideo",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Avance, volte e pule para qualquer ponto de qualquer vídeo, mesmo quando o site bloqueia.",
   "minimum_chrome_version": "114",
   "icons": {
@@ -11,8 +11,13 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "permissions": ["scripting"],
-  "host_permissions": ["<all_urls>"],
+  "permissions": [
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
   "background": {
     "service_worker": "src/background.js"
   },
@@ -26,8 +31,12 @@
   },
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["src/guard.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "src/guard.js"
+      ],
       "run_at": "document_start",
       "all_frames": true,
       "match_about_blank": true,
@@ -35,8 +44,13 @@
       "world": "MAIN"
     },
     {
-      "matches": ["<all_urls>"],
-      "js": ["src/content.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "src/templates.js",
+        "src/content.js"
+      ],
       "run_at": "document_start",
       "all_frames": true,
       "match_about_blank": true,
@@ -45,19 +59,27 @@
   ],
   "commands": {
     "toggle-panel": {
-      "suggested_key": { "default": "Alt+Shift+V" },
+      "suggested_key": {
+        "default": "Alt+Shift+V"
+      },
       "description": "Mostrar/ocultar painel de controle"
     },
     "seek-back": {
-      "suggested_key": { "default": "Alt+Shift+J" },
+      "suggested_key": {
+        "default": "Alt+Shift+J"
+      },
       "description": "Voltar 10 segundos"
     },
     "play-pause": {
-      "suggested_key": { "default": "Alt+Shift+K" },
+      "suggested_key": {
+        "default": "Alt+Shift+K"
+      },
       "description": "Play/pause"
     },
     "seek-forward": {
-      "suggested_key": { "default": "Alt+Shift+L" },
+      "suggested_key": {
+        "default": "Alt+Shift+L"
+      },
       "description": "Avançar 10 segundos"
     },
     "speed-up": {

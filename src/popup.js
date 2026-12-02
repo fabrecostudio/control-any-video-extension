@@ -2,6 +2,7 @@ const $ = (s) => document.querySelector(s);
 const keyOf = (v) => `${v.frameId}:${v.id}`;
 
 let tabId = null;
+let tabHost = '';
 let videos = [];
 let selected = null;
 let scrubbing = false;
@@ -30,7 +31,7 @@ async function load() {
     if (results.every((r) => r.result == null)) {
       const target = { tabId, allFrames: true };
       await chrome.scripting.executeScript({ target, files: ['src/guard.js'], world: 'MAIN' }).catch(() => {});
-      await chrome.scripting.executeScript({ target, files: ['src/content.js'] });
+      await chrome.scripting.executeScript({ target, files: ['src/templates.js', 'src/content.js'] });
       results = await listVideos();
     }
   } catch {
@@ -138,6 +139,36 @@ $('#panel').addEventListener('click', async () => {
   }).catch(() => {});
   window.close();
 });
+async function loadSite() {
+  let site = null;
+  try {
+    const [res] = await chrome.scripting.executeScript({
+      target: { tabId, frameIds: [0] },
+      func: () => globalThis.__cav?.siteInfo() ?? null,
+    });
+    site = res?.result;
+  } catch { /* restricted page */ }
+  const box = $('#dock');
+  if (!site) {
+    $('.site').hidden = true;
+    return;
+  }
+  const { dockDisabledHosts } = await chrome.storage.sync.get({ dockDisabledHosts: [] });
+  box.checked = site.dockable && !dockDisabledHosts.includes(tabHost);
+  box.disabled = !site.dockable;
+  $('#layout').textContent = site.dockable
+    ? `Layout: ${site.template}`
+    : `Layout: ${site.template} (o site já tem controles bons; use o painel ou os atalhos)`;
+}
+
+$('#dock').addEventListener('change', async (e) => {
+  const { dockDisabledHosts } = await chrome.storage.sync.get({ dockDisabledHosts: [] });
+  const set = new Set(dockDisabledHosts);
+  if (e.target.checked) set.delete(tabHost);
+  else set.add(tabHost);
+  await chrome.storage.sync.set({ dockDisabledHosts: [...set] });
+});
+
 $('#shortcuts').addEventListener('click', (e) => {
   e.preventDefault();
   chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
@@ -147,6 +178,8 @@ $('#shortcuts').addEventListener('click', (e) => {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   tabId = tab?.id;
   if (tabId == null) return showEmpty('Nenhuma aba ativa.');
+  try { tabHost = new URL(tab.url).hostname; } catch { /* no url access */ }
   await load();
+  await loadSite();
   setInterval(() => { if (!scrubbing) load(); }, 800);
 })();

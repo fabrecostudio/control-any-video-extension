@@ -26,7 +26,7 @@ await popup.click('#goForm button');
 await new Promise((r) => setTimeout(r, 2000));
 const t = await page.evaluate(() => document.getElementById('v').currentTime);
 const shown = await popup.textContent('#cur');
-await popup.screenshot({ path: process.argv[2] || '/dev/null' });
+if (process.argv[2]) await popup.screenshot({ path: process.argv[2] });
 console.log(t >= 69.5 && t < 76 ? 'PASS' : 'FAIL', `popup seek t=${t.toFixed(2)} popupShows=${shown}`);
 await ctx.close();
 process.exit(t >= 69.5 && t < 76 ? 0 : 1);

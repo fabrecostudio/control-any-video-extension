@@ -13,6 +13,27 @@ As abas que já estavam abertas recebem a extensão na hora, sem precisar recarr
 
 ## Como usar
 
+### Controles fixos ao lado do vídeo
+
+Cada vídeo da página ganha uma barrinha com o tempo atual, `-10`, `-5`, play/pause, `+5`, `+10` e `⋯` (abre o painel completo). A posição depende do site:
+
+| Site | Onde fica |
+| --- | --- |
+| Instagram (feed) | à direita do post, sempre visível |
+| Instagram (Reels, Stories, post aberto) | à esquerda do vídeo, porque os botões do próprio Instagram ficam à direita |
+| TikTok, Kwai, Facebook Reels, YouTube Shorts | à esquerda do vídeo |
+| Facebook (feed) | à direita do post |
+| YouTube (vídeo normal) | sem barra, porque o player já tem bons controles (painel e atalhos continuam funcionando) |
+| Outros sites | dentro do vídeo, na borda esquerda, aparecendo quando o mouse passa por cima |
+
+Antes de colocar a barra do lado de fora, a extensão confere se aquele espaço está vazio na tela. Se houver texto, botão ou imagem ali (janela estreita, por exemplo), ela tenta a próxima posição do template e, no fim, coloca a barra dentro do vídeo. A barra some quando o vídeo está coberto (comentários abertos, modal) ou fora da área visível de um carrossel.
+
+Os templates ficam em `src/templates.js`. Para adicionar um site, inclua uma entrada com `host`, `path` (opcional) e a ordem de preferência em `place` (`left`, `right`, `below`, `inside`).
+
+No popup dá para desligar a barra fixa por site.
+
+### Atalhos e painel
+
 | Ação | Como |
 | --- | --- |
 | Abrir o painel sobre o vídeo | `Alt+Shift+V` (no Mac: `Option+Shift+V`) |
@@ -57,13 +78,14 @@ O cadeado 🔒 no painel ou no popup mostra se o vídeo está travado e permite 
 ## Desenvolvimento
 
 ```
+src/templates.js   # posição da barra fixa por site
 src/guard.js       # MAIN world, document_start: trava as escritas da página quando o vídeo está marcado
-src/content.js     # isolated world: encontra vídeos, faz seek/velocidade, painel e toasts
+src/content.js     # isolated world: encontra vídeos, seek/velocidade, barra fixa, painel e toasts
 src/background.js  # atalhos globais: escolhe o frame com o vídeo mais relevante
 src/popup.*        # popup da extensão
 ```
 
-Para rodar os testes E2E (Chromium do Playwright com a extensão carregada e páginas que tentam impedir o avanço):
+Para rodar os testes E2E (Chromium do Playwright com a extensão carregada, páginas que tentam impedir o avanço e páginas que imitam o layout do Instagram e do YouTube nos domínios reais):
 
 ```bash
 npm install

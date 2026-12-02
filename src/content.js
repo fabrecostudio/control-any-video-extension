@@ -34,17 +34,34 @@
     }
   };
 
-  function collectVideos() {
-    const out = [];
+  // Walking every element to find shadow roots is the expensive part, so it's cached.
+  let shadowRoots = [];
+  let shadowScanAt = -Infinity;
+
+  function findShadowRoots() {
+    const found = [];
     const walk = (root) => {
-      out.push(...root.querySelectorAll('video'));
       const tw = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
       for (let n = tw.nextNode(); n; n = tw.nextNode()) {
         const sr = shadowOf(n);
-        if (sr && sr !== shadowRoot) walk(sr);
+        if (sr && sr !== shadowRoot) {
+          found.push(sr);
+          walk(sr);
+        }
       }
     };
     if (document.documentElement) walk(document);
+    return found;
+  }
+
+  function collectVideos(fresh = true) {
+    const now = performance.now();
+    if (fresh || now - shadowScanAt > 5000) {
+      shadowScanAt = now;
+      shadowRoots = findShadowRoots();
+    }
+    const out = [...document.getElementsByTagName('video')];
+    for (const sr of shadowRoots) if (sr.host.isConnected) out.push(...sr.querySelectorAll('video'));
     return out;
   }
 
@@ -57,6 +74,7 @@
 
   const mouse = { x: -1, y: -1 };
   window.addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; }, { capture: true, passive: true });
+  window.addEventListener('mouseout', (e) => { if (!e.relatedTarget) mouse.x = mouse.y = -1; }, { capture: true, passive: true });
 
   let pinnedRef = null;
   const pinned = () => {
@@ -272,7 +290,7 @@
 
   function exec(cmd = {}) {
     if (cmd.type === 'panel') {
-      togglePanel(cmd.show);
+      togglePanel(cmd.show, cmd.id ? byId(cmd.id) : null);
       return { ok: true };
     }
     const v = cmd.id ? byId(cmd.id) : current();
@@ -322,9 +340,13 @@
   let panelVideo = null;
   let toastTimer = 0;
   let hlTimer = 0;
-  let rafId = 0;
+  let loopId = 0;
   let lastRetarget = 0;
   let scrubbing = false;
+
+  // Fixed sizes so placement can be decided before the dock is rendered.
+  const DOCK_V = { w: 46, h: 206 };
+  const DOCK_H = { w: 280, h: 38 };
 
   const CSS = `
     :host { all: initial; }
@@ -366,6 +388,28 @@
     .hl { position: fixed; display: none; border: 3px solid #5b8cff; border-radius: 6px; pointer-events: none;
       box-shadow: 0 0 0 9999px rgba(0,0,0,.25); }
     .hl.show { display: block; }
+    .dock {
+      position: fixed; display: none; gap: 4px; padding: 6px; border-radius: 12px; color: #f4f4f5;
+      background: rgba(20, 20, 24, 0.86); backdrop-filter: blur(8px); pointer-events: auto; user-select: none;
+      box-shadow: 0 4px 18px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.1) inset; align-items: center;
+    }
+    .dock.show { display: flex; }
+    .dock.v { flex-direction: column; width: ${DOCK_V.w}px; height: ${DOCK_V.h}px; }
+    .dock.h { flex-direction: row; width: ${DOCK_H.w}px; height: ${DOCK_H.h}px; }
+    .dock button { width: 34px; height: 26px; padding: 0; min-width: 0; font-size: 11px; line-height: 26px; flex: none; }
+    .dock .dt { font-size: 10px; line-height: 14px; opacity: .85; font-variant-numeric: tabular-nums; text-align: center; flex: none; }
+    .dock.v .dt { width: 34px; }
+    .dock.h .dt { width: 40px; }
+  `;
+
+  const DOCK_HTML = `
+    <span class="dt">0:00</span>
+    <button data-a="seek" data-s="-10" title="Voltar 10s">-10</button>
+    <button data-a="seek" data-s="-5" title="Voltar 5s">-5</button>
+    <button class="dp" data-a="toggle" title="Play/pause">▶</button>
+    <button data-a="seek" data-s="5" title="Avançar 5s">+5</button>
+    <button data-a="seek" data-s="10" title="Avançar 10s">+10</button>
+    <button data-a="more" title="Mais controles: ir para um tempo, velocidade...">⋯</button>
   `;
 
   const PANEL_HTML = `
@@ -410,8 +454,9 @@
       ].map((d) => `${d} !important`).join(';'));
       if ('popover' in HTMLElement.prototype) host.popover = 'manual';
       shadowRoot = host.attachShadow({ mode: 'closed' });
-      shadowRoot.innerHTML = `<style>${CSS}</style><div class="hl"></div><div class="toast"></div><div class="panel dim">${PANEL_HTML}</div>`;
+      shadowRoot.innerHTML = `<style>${CSS}</style><div class="hl"></div><div class="docks"></div><div class="toast"></div><div class="panel dim">${PANEL_HTML}</div>`;
       ui = {
+        docks: shadowRoot.querySelector('.docks'),
         panel: shadowRoot.querySelector('.panel'),
         toast: shadowRoot.querySelector('.toast'),
         hl: shadowRoot.querySelector('.hl'),
@@ -423,6 +468,7 @@
         lock: shadowRoot.querySelector('[data-a="lock"]'),
       };
       wirePanel();
+      wireDocks();
     }
     const parent = document.fullscreenElement && !(document.fullscreenElement instanceof HTMLMediaElement)
       && !host.popover ? document.fullscreenElement : document.documentElement;
@@ -439,13 +485,21 @@
     } catch { /* not supported */ }
   }
 
+  const hostOpen = () => {
+    try { return !!host?.isConnected && (!host.popover || host.matches(':popover-open')); } catch { return false; }
+  };
+  const anyDockShown = () => [...docks.values()].some((d) => d.shown);
+
   function maybeHideHost() {
-    if (!host || panelOpen || ui.toast.classList.contains('show') || ui.hl.classList.contains('show')) return;
+    if (!host || panelOpen || anyDockShown() || ui.toast.classList.contains('show') || ui.hl.classList.contains('show')) return;
     try { if (host.popover && host.matches(':popover-open')) host.hidePopover(); } catch { /* ignore */ }
   }
 
   for (const t of ['fullscreenchange', 'webkitfullscreenchange']) {
-    document.addEventListener(t, () => { if (host?.isConnected && (panelOpen || ui.toast.classList.contains('show'))) ensureUI(); }, true);
+    document.addEventListener(t, () => {
+      if (host?.isConnected && (panelOpen || anyDockShown() || ui.toast.classList.contains('show'))) ensureUI();
+      for (const d of docks.values()) d.checkAt = 0;
+    }, true);
   }
 
   // Keys typed inside our panel must not reach page shortcuts (YouTube, Instagram, etc.).
@@ -511,7 +565,7 @@
       else if (a === 'rate1') setRate(v, 1);
       else if (a === 'lock') setLock(v, !v.hasAttribute(TIME_LOCK));
       else if (a === 'pip') pip(v);
-      render();
+      renderPanel();
     });
 
     let lastScrubSeek = 0;
@@ -585,39 +639,47 @@
     toast(null, msg);
   }
 
-  function togglePanel(show = !panelOpen) {
+  function togglePanel(show = !panelOpen, video = null) {
     if (show) {
-      const v = current();
+      const v = video || current();
       if (!v) { flashMessage('Nenhum vídeo encontrado'); return; }
+      if (video) pinnedRef = new WeakRef(video);
       panelVideo = new WeakRef(v);
       panelOpen = true;
       ensureUI();
       ui.panel.classList.add('open');
       highlight(v);
       lastRetarget = performance.now();
-      cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(loop);
+      ensureLoop();
     } else {
       panelOpen = false;
-      cancelAnimationFrame(rafId);
       if (ui) ui.panel.classList.remove('open');
       maybeHideHost();
     }
   }
 
-  function loop(now) {
-    if (!panelOpen) return;
+  function ensureLoop() {
+    if (!loopId) loopId = requestAnimationFrame(frame);
+  }
+
+  function frame(now) {
+    loopId = 0;
+    if (panelOpen) panelTick(now);
+    if (docks.size) renderDocks(now);
+    if (panelOpen || docks.size) ensureLoop();
+  }
+
+  function panelTick(now) {
     if (now - lastRetarget > 1000 && !scrubbing && !shadowRoot.activeElement) {
       lastRetarget = now;
       const v = pinned() || bestVideo()?.video;
       if (v) panelVideo = new WeakRef(v);
     }
     if (!host.isConnected) ensureUI();
-    render();
-    rafId = requestAnimationFrame(loop);
+    renderPanel();
   }
 
-  function render() {
+  function renderPanel() {
     if (!panelOpen || !ui) return;
     const v = panelVideo?.deref();
     if (!v || !v.isConnected) {
@@ -649,6 +711,245 @@
     ui.panel.style.top = `${Math.max(top, 8)}px`;
   }
 
+  // ---------------------------------------------------------------- dock: compact controls always beside each video
+
+  const GAP = 8;
+  const docks = new Map();
+  let dockOn = true;
+  let scanTimer = 0;
+
+  const topHost = (() => {
+    try {
+      const a = location.ancestorOrigins;
+      return a && a.length ? new URL(a[a.length - 1]).hostname : location.hostname;
+    } catch {
+      return location.hostname;
+    }
+  })();
+
+  const template = () => globalThis.__cavTemplates?.match(location.hostname, location.pathname)
+    ?? { id: 'default', name: 'Padrão', place: ['inside'] };
+
+  function applySettings(s) {
+    dockOn = s.dockEnabled !== false && !(s.dockDisabledHosts || []).includes(topHost);
+    scanDocks();
+  }
+  try {
+    chrome.storage.sync.get({ dockEnabled: true, dockDisabledHosts: [] }, applySettings);
+    chrome.storage.onChanged.addListener((changes, area) => {
+      if (area !== 'sync' || !(changes.dockEnabled || changes.dockDisabledHosts)) return;
+      chrome.storage.sync.get({ dockEnabled: true, dockDisabledHosts: [] }, applySettings);
+    });
+  } catch { /* storage unavailable (e.g. extension reloaded) */ }
+
+  function scanDocks() {
+    const seen = new Set();
+    if (dockOn && !document.hidden && template().place.length) {
+      for (const v of collectVideos(false)) {
+        if (!(v.currentSrc || v.src || v.srcObject)) continue;
+        const r = v.getBoundingClientRect();
+        if (r.width < 180 || r.height < 120 || visibleArea(r) === 0) continue;
+        const id = idOf(v);
+        seen.add(id);
+        if (!docks.has(id)) docks.set(id, { id, ref: new WeakRef(v), el: null, orient: '', place: null, visible: false, checkAt: 0, hoverUntil: 0, shown: false });
+      }
+    }
+    for (const [id, d] of docks) if (!seen.has(id)) removeDock(d);
+    if (docks.size) ensureLoop();
+    else maybeHideHost();
+  }
+
+  setInterval(scanDocks, 1000);
+  const scheduleScan = () => { clearTimeout(scanTimer); scanTimer = setTimeout(scanDocks, 120); };
+  window.addEventListener('scroll', scheduleScan, { capture: true, passive: true });
+  window.addEventListener('resize', scheduleScan, { passive: true });
+  window.addEventListener('playing', scheduleScan, true);
+  document.addEventListener('visibilitychange', scheduleScan);
+
+  function removeDock(d) {
+    d.el?.remove();
+    docks.delete(d.id);
+  }
+
+  const composedParent = (el) => el.parentElement || (el.getRootNode() instanceof ShadowRoot ? el.getRootNode().host : null);
+
+  // The video plus ancestors that are roughly its size (player wrappers, click-catching overlays).
+  function mediaChain(v, r) {
+    const chain = [v];
+    const area = Math.max(1, r.width * r.height);
+    for (let el = composedParent(v); el && el !== document.body && el !== document.documentElement; el = composedParent(el)) {
+      const er = el.getBoundingClientRect();
+      if (er.width * er.height > area * 2.5) break;
+      chain.push(el);
+    }
+    return chain;
+  }
+
+  // False when the video is clipped (carousel), covered by a dialog, or off screen.
+  function isVideoVisible(v, r) {
+    if (visibleArea(r) === 0) return false;
+    const chain = mediaChain(v, r);
+    const l = Math.max(r.left, 0);
+    const rt = Math.min(r.right, innerWidth);
+    const t = Math.max(r.top, 0);
+    const b = Math.min(r.bottom, innerHeight);
+    for (const [fx, fy] of [[0.5, 0.5], [0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]]) {
+      const hit = document.elementFromPoint(l + (rt - l) * fx, t + (b - t) * fy);
+      if (!hit) continue;
+      if (hit === host || chain.some((a) => a === hit || a.contains(hit)) || isOverlayOf(hit, r)) return true;
+    }
+    return false;
+  }
+
+  // Click-catching layers placed over the video elsewhere in the DOM have (almost) its exact bounds.
+  function isOverlayOf(hit, r) {
+    let el = hit;
+    for (let i = 0; el && i < 6; i++, el = composedParent(el)) {
+      const o = el.getBoundingClientRect();
+      const iw = Math.max(0, Math.min(o.right, r.right) - Math.max(o.left, r.left));
+      const ih = Math.max(0, Math.min(o.bottom, r.bottom) - Math.max(o.top, r.top));
+      const inter = iw * ih;
+      const union = o.width * o.height + r.width * r.height - inter;
+      if (union > 0 && inter / union >= 0.7) return true;
+    }
+    return false;
+  }
+
+  const CONTENT_SEL = 'a,button,input,textarea,select,label,video,img,svg,canvas,iframe,picture,[role="button"],[role="link"],[contenteditable]:not([contenteditable="false"])';
+
+  function isContent(el, area) {
+    if (el.closest(CONTENT_SEL)) return true;
+    for (const n of el.childNodes) if (n.nodeType === Node.TEXT_NODE && n.textContent.trim()) return true;
+    const r = el.getBoundingClientRect();
+    return r.width * r.height < area * 3;
+  }
+
+  // A spot outside the video is only used if it lands on empty background.
+  function isFree(box) {
+    const area = box.w * box.h;
+    for (const [dx, dy] of [[3, 3], [box.w - 3, 3], [3, box.h - 3], [box.w - 3, box.h - 3], [box.w / 2, box.h / 2]]) {
+      const hit = document.elementFromPoint(box.x + dx, box.y + dy);
+      if (!hit) return false;
+      if (hit === host) continue;
+      if (isContent(hit, area)) return false;
+    }
+    return true;
+  }
+
+  function dockBox(place, r) {
+    if (place === 'left' || place === 'right') {
+      const { w, h } = DOCK_V;
+      const x = place === 'left' ? r.left - GAP - w : r.right + GAP;
+      if (x < 4 || x + w > innerWidth - 4) return null;
+      let y = Math.min(r.bottom - h, innerHeight - 8 - h);
+      y = Math.max(y, r.top, 8);
+      return { x, y, w, h, orient: 'v' };
+    }
+    if (place === 'below') {
+      const { w, h } = DOCK_H;
+      const y = r.bottom + GAP;
+      if (y + h > innerHeight - 4 || y < 4) return null;
+      const x = Math.min(Math.max(r.left + (r.width - w) / 2, 4), innerWidth - w - 4);
+      return { x, y, w, h, orient: 'h' };
+    }
+    if (place === 'inside') {
+      const visTop = Math.max(r.top, 0);
+      const visBot = Math.min(r.bottom, innerHeight);
+      if (r.width >= 200 && visBot - visTop >= DOCK_V.h + 24) {
+        const { w, h } = DOCK_V;
+        const y = Math.min(Math.max(r.top + (r.height - h) / 2, visTop + 12), visBot - h - 12);
+        return { x: r.left + 10, y, w, h, orient: 'v' };
+      }
+      if (r.width >= DOCK_H.w + 20 && visBot - visTop >= DOCK_H.h + 20) {
+        return { x: r.left + 10, y: Math.max(r.top, 0) + 10, w: DOCK_H.w, h: DOCK_H.h, orient: 'h' };
+      }
+    }
+    return null;
+  }
+
+  function choosePlace(d, v, r) {
+    const fs = document.fullscreenElement;
+    let places = template().place;
+    if (fs) {
+      let inFs = false;
+      for (let el = v; el; el = composedParent(el)) if (el === fs) { inFs = true; break; }
+      places = inFs ? ['inside'] : [];
+    }
+    d.visible = isVideoVisible(v, r);
+    d.place = null;
+    if (!d.visible) return;
+    for (const p of places) {
+      const box = dockBox(p, r);
+      if (box && (p === 'inside' || isFree(box))) { d.place = p; return; }
+    }
+  }
+
+  function hideDock(d) {
+    if (!d.shown) return;
+    d.shown = false;
+    d.el?.classList.remove('show');
+  }
+
+  function renderDocks(now) {
+    for (const d of docks.values()) {
+      const v = d.ref.deref();
+      if (!v || !v.isConnected) { removeDock(d); continue; }
+      const r = v.getBoundingClientRect();
+      if (now >= d.checkAt) {
+        if (d.shown) d.el.classList.remove('show');
+        choosePlace(d, v, r);
+        if (d.shown) d.el.classList.add('show');
+        d.checkAt = now + 400;
+      }
+      const box = d.place && d.visible ? dockBox(d.place, r) : null;
+      if (!box || (panelOpen && d.place === 'inside' && panelVideo?.deref() === v)) { hideDock(d); continue; }
+      if (d.place === 'inside') {
+        const overVideo = mouse.x >= r.left && mouse.x <= r.right && mouse.y >= r.top && mouse.y <= r.bottom;
+        if (overVideo || d.el?.matches(':hover')) d.hoverUntil = now + 1500;
+        if (now > d.hoverUntil) { hideDock(d); continue; }
+      }
+      if (!hostOpen()) ensureUI();
+      if (!d.el || d.orient !== box.orient) {
+        d.el?.remove();
+        d.el = document.createElement('div');
+        d.el.className = `dock ${box.orient}`;
+        d.el.dataset.id = String(d.id);
+        d.el.innerHTML = DOCK_HTML;
+        d.orient = box.orient;
+        ui.docks.appendChild(d.el);
+      }
+      d.el.style.left = `${Math.round(box.x)}px`;
+      d.el.style.top = `${Math.round(box.y)}px`;
+      const t = fmt(v.currentTime);
+      const dt = d.el.firstElementChild;
+      if (dt.textContent !== t) dt.textContent = t;
+      const play = v.paused || v.ended ? '▶' : '❚❚';
+      const btn = d.el.querySelector('.dp');
+      if (btn.textContent !== play) btn.textContent = play;
+      if (!d.shown) { d.shown = true; d.el.classList.add('show'); }
+    }
+    if (!anyDockShown()) maybeHideHost();
+  }
+
+  function wireDocks() {
+    const stop = (e) => e.stopPropagation();
+    for (const t of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'dblclick', 'contextmenu', 'wheel', 'touchstart', 'touchend']) {
+      ui.docks.addEventListener(t, stop);
+    }
+    ui.docks.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      const el = e.target.closest('.dock');
+      const v = el && byId(Number(el.dataset.id));
+      if (!b || !v) return;
+      lastActive.set(v, Date.now());
+      const a = b.dataset.a;
+      if (a === 'seek') seekTo(v, v.currentTime + Number(b.dataset.s));
+      else if (a === 'toggle') togglePlay(v);
+      else if (a === 'more') togglePanel(true, v);
+      if (a !== 'more') b.blur();
+    });
+  }
+
   // ---------------------------------------------------------------- API for background/popup
 
   globalThis.__cav = {
@@ -662,6 +963,16 @@
         .sort((a, b) => b.score - a.score);
     },
     exec,
+    docks() {
+      return [...docks.values()].map((d) => {
+        const r = d.el?.getBoundingClientRect();
+        return { id: d.id, place: d.place, shown: d.shown, box: r && d.shown ? { x: r.x, y: r.y, w: r.width, h: r.height } : null };
+      });
+    },
+    siteInfo() {
+      const t = template();
+      return { template: t.name, dockable: t.place.length > 0, dockOn, host: topHost };
+    },
     parseTime: (text, v) => parseTime(text, v ?? { currentTime: 0, duration: 100, seekable: { length: 0 } }),
   };
 })();

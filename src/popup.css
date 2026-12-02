@@ -20,6 +20,7 @@
   }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body {
   margin: 0;
   width: 340px;
@@ -64,6 +65,8 @@ button.on { background: var(--accent); color: #fff; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .wide { padding: 7px 10px; }
+.site { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
+.site small { color: var(--muted); padding-left: 22px; }
 footer {
   display: flex;
   justify-content: space-between;

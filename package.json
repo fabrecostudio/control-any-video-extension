@@ -1,12 +1,12 @@
 {
   "name": "control-any-video-extension",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "icons": "python3 scripts/make-icons.py",
     "test:video": "tests/make-video.sh",
-    "test": "node tests/e2e.mjs && node tests/popup-smoke.mjs",
+    "test": "node tests/e2e.mjs && node tests/dock.mjs && node tests/popup-smoke.mjs",
     "zip": "rm -f dist/control-any-video.zip && mkdir -p dist && zip -r dist/control-any-video.zip manifest.json src icons"
   },
   "devDependencies": {

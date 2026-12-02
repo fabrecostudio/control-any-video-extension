@@ -44,6 +44,6 @@ chrome.runtime.onInstalled.addListener(async () => {
   for (const tab of tabs) {
     const target = { tabId: tab.id, allFrames: true };
     chrome.scripting.executeScript({ target, files: ['src/guard.js'], world: 'MAIN' }).catch(() => {});
-    chrome.scripting.executeScript({ target, files: ['src/content.js'] }).catch(() => {});
+    chrome.scripting.executeScript({ target, files: ['src/templates.js', 'src/content.js'] }).catch(() => {});
   }
 });
