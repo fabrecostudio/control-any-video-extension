@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Control Any Video</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <img src="../icons/icon32.png" alt="" width="20" height="20">
+    <h1>Control Any Video</h1>
+  </header>
+
+  <p id="empty" class="empty" hidden></p>
+
+  <main id="main" hidden>
+    <select id="videos" aria-label="Vídeo" hidden></select>
+
+    <div class="time-row">
+      <span id="cur">0:00</span>
+      <input id="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Posição">
+      <span id="dur">0:00</span>
+    </div>
+
+    <div class="btns">
+      <button data-seek="-30">-30</button>
+      <button data-seek="-10">-10</button>
+      <button data-seek="-5">-5</button>
+      <button id="play" class="play">▶</button>
+      <button data-seek="5">+5</button>
+      <button data-seek="10">+10</button>
+      <button data-seek="30">+30</button>
+    </div>
+
+    <form id="goForm" class="go">
+      <input id="goInput" type="text" placeholder="Ir para: 1:23, 90, 1h2m, 50%, +30" autocomplete="off" spellcheck="false">
+      <button type="submit">Ir</button>
+    </form>
+
+    <div class="rates">
+      <button data-rate="0.5">0.5x</button>
+      <button data-rate="1">1x</button>
+      <button data-rate="1.25">1.25x</button>
+      <button data-rate="1.5">1.5x</button>
+      <button data-rate="2">2x</button>
+      <button data-rate="3">3x</button>
+    </div>
+
+    <div class="row">
+      <label class="toggle" title="Faz o site parar de conseguir desfazer seus avanços neste vídeo">
+        <input id="lock" type="checkbox"> Ignorar bloqueio do site
+      </label>
+      <button id="panel" class="wide">Painel na página</button>
+    </div>
+  </main>
+
+  <footer>
+    <span>Atalhos: Alt+Shift+V painel · J/K/L</span>
+    <a href="#" id="shortcuts">Editar</a>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

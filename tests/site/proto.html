@@ -1,0 +1,11 @@
+<!doctype html><html><body>
+<h3>Setter do protótipo sobrescrito pela página + vídeo em shadow root fechado</h3>
+<div id="h"></div>
+<script>
+  const d = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+  Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', { get() { return d.get.call(this); }, set(x) { window.__blocked = (window.__blocked||0)+1; }, configurable: true });
+  const sr = document.getElementById('h').attachShadow({ mode: 'closed' });
+  sr.innerHTML = '<video src="v.webm" width="480" height="270" muted></video>';
+  window.__vid = sr.querySelector('video');
+  window.__vid.play();
+</script></body></html>

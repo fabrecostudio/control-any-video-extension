@@ -1,0 +1,16 @@
+<!doctype html><html><body style="margin:0;background:#111">
+<h3 style="color:#fff">Anti-skip: reverte seeks, bloqueia setter, força 1x</h3>
+<video id="v" src="v.webm" width="640" height="360" muted playsinline></video>
+<div id="cover" style="position:absolute;left:0;top:40px;width:640px;height:360px"></div>
+<script>
+  const v = document.getElementById('v');
+  // 1. revert any seek beyond max watched
+  let maxWatched = 0;
+  v.addEventListener('timeupdate', () => { if (!v.seeking && v.currentTime <= maxWatched + 1) maxWatched = Math.max(maxWatched, v.currentTime); });
+  v.addEventListener('seeking', () => { if (v.currentTime > maxWatched + 1) v.currentTime = maxWatched; });
+  // 2. force playbackRate 1
+  v.addEventListener('ratechange', () => { if (v.playbackRate !== 1) v.playbackRate = 1; });
+  // 3. eat keyboard shortcuts
+  window.addEventListener('keydown', e => { window.__keysSeen = (window.__keysSeen||0)+1; e.preventDefault(); }, true);
+  v.play();
+</script></body></html>
