@@ -5,3 +5,4 @@ tests/e2e/site/*.mp4
 .DS_Store
 store/site/*.webm
 store/assets/raw/
+__pycache__/
