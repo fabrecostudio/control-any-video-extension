@@ -1,6 +1,6 @@
 const $ = (s) => document.querySelector(s);
 const I18N = globalThis.__cavI18n;
-const DEFAULTS = { language: 'auto', dockEnabled: true, seekbarEnabled: true, dockDisabledHosts: [] };
+const DEFAULTS = { language: 'auto', dockEnabled: true, seekbarEnabled: true, dockDisabledHosts: [], dockPositions: {} };
 let savedTimer = 0;
 
 function flashSaved() {
@@ -48,6 +48,31 @@ function renderSites(hosts) {
   }));
 }
 
+function renderPositions(positions) {
+  const hosts = [...new Set(Object.keys(positions).map((k) => k.split('|')[0]))].sort();
+  const list = $('#positions');
+  if (!hosts.length) {
+    const li = document.createElement('li');
+    li.className = 'none';
+    li.textContent = I18N.t('optNoPositions');
+    list.replaceChildren(li);
+    return;
+  }
+  list.replaceChildren(...hosts.map((h) => {
+    const li = document.createElement('li');
+    const name = document.createElement('span');
+    name.textContent = h;
+    const btn = document.createElement('button');
+    btn.textContent = I18N.t('optResetPos');
+    btn.addEventListener('click', async () => {
+      const { dockPositions } = await chrome.storage.sync.get(DEFAULTS);
+      await save({ dockPositions: Object.fromEntries(Object.entries(dockPositions).filter(([k]) => !k.startsWith(`${h}|`))) });
+    });
+    li.append(name, btn);
+    return li;
+  }));
+}
+
 async function render() {
   const s = await chrome.storage.sync.get(DEFAULTS);
   await I18N.load();
@@ -57,6 +82,7 @@ async function render() {
   $('#dockEnabled').checked = s.dockEnabled;
   $('#seekbarEnabled').checked = s.seekbarEnabled;
   renderSites(s.dockDisabledHosts);
+  renderPositions(s.dockPositions);
 }
 
 $('#language').addEventListener('change', (e) => save({ language: e.target.value }));

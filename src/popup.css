@@ -156,6 +156,7 @@ select {
 
 .site { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--line); }
 .site small { color: var(--muted); padding-left: 21px; font-size: 11px; }
+.site small a { color: var(--soft); }
 
 footer {
   display: flex;

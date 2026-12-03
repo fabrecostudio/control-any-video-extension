@@ -70,6 +70,20 @@ check('"Turn back on" removes it from the list', (await getStorage({ dockDisable
 check('…and the bars come back on the page', (await visibleBars()) === 1);
 await setStorage({ dockDisabledHosts: [] });
 
+section('Moved control bars');
+check('empty list says so', (await opt.textContent('#positions')).trim().startsWith('Nenhum.'));
+const before = (await cav(ig, 'docks')).find((d) => d.shown);
+await setStorage({ dockPositions: { 'www.instagram.com|instagram': { o: 'h', x: ['i', 0.5], y: ['b', 10] }, 'example.com|default': { o: 'v', x: ['i', 0], y: ['i', 0.5] } } });
+await sleep(800);
+const moved = (await cav(ig, 'docks')).find((d) => d.shown);
+check('saved spot applies to open pages', moved?.place === 'custom' && moved.orient === 'h' && moved.box.y < before.box.y, JSON.stringify(moved));
+check('list shows the sites', (await opt.locator('#positions li').count()) === 2);
+await opt.locator('#positions li', { hasText: 'www.instagram.com' }).locator('button').click();
+await sleep(1000);
+check('"Restaurar" removes only that site', Object.keys((await getStorage({ dockPositions: {} })).dockPositions).join() === 'example.com|default');
+check('…and the bar goes back to its automatic spot', (await cav(ig, 'docks')).find((d) => d.shown)?.place === 'right');
+await setStorage({ dockPositions: {} });
+
 section('Shortcuts');
 const opened = ctx.waitForEvent('page');
 await opt.click('#shortcuts');

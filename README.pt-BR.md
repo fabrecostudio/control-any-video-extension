@@ -45,6 +45,15 @@ Os templates ficam em `src/templates.js`. Para adicionar um site, inclua uma ent
 
 No popup dá para desligar a barra fixa por site.
 
+#### Mover a barra
+
+Arraste a barra pela alça (⠿, ou de qualquer ponto dela) para onde quiser: à esquerda ou à direita do vídeo, em cima, embaixo, num canto ou sobre o vídeo. Um clique que se move menos de 5 px continua sendo clique normal.
+
+- Do lado de fora à esquerda/direita ela fica vertical; em cima/embaixo, horizontal; sobre o vídeo mantém o formato. Clique duas vezes na alça para virá-la manualmente; a partir daí, arrastar mantém essa orientação (até você restaurar a posição).
+- A posição é salva em relação ao vídeo (distância em pixels do lado de fora, ou fração do vídeo do lado de dentro), então acompanha o vídeo quando a página muda de tamanho. Fica salva por site e layout (feed e Reels do Instagram têm posições próprias) e sincroniza com o navegador.
+- Sobre o vídeo, a barra só aparece com o mouse em cima dele, como no layout padrão de dentro. Em tela cheia, uma posição fora do vídeo volta para o template.
+- Para restaurar: popup (este site) ou página de opções (qualquer site).
+
 ### Barra de progresso
 
 Em sites cujo player não mostra a barra de progresso (Instagram, Facebook Reels, Kwai), a extensão desenha uma linha fina na parte de baixo do vídeo. Ela engrossa quando o mouse passa pelo vídeo e mostra o tempo do ponto sob o cursor; clique para pular ou arraste para procurar. Os sites com essa barra são marcados com `seekbar: true` em `src/templates.js`.
@@ -77,6 +86,7 @@ A interface está em inglês, português e espanhol. Por padrão, o idioma segue
 - escolher o idioma manualmente;
 - ligar ou desligar a barra de controles e a barra de progresso em todos os sites;
 - religar os sites em que a barra foi desligada pelo popup;
+- restaurar a posição automática da barra nos sites em que você a moveu;
 - abrir a página de atalhos do navegador.
 
 ## Como passa pelos bloqueios
@@ -145,7 +155,7 @@ Prints de cada etapa: `SHOTS_DIR=/alguma/pasta npm run test:e2e`. Para usar um C
 
 ## Privacidade
 
-A extensão não coleta, não envia e não vende dados. Ela lê a página só no seu navegador, para encontrar os vídeos, e guarda apenas as suas preferências (idioma, chaves de liga/desliga e os sites em que você desligou a barra) no armazenamento do navegador. Política completa: https://fabreco.studio/en/privacy-policy#control-any-video
+A extensão não coleta, não envia e não vende dados. Ela lê a página só no seu navegador, para encontrar os vídeos, e guarda apenas as suas preferências (idioma, chaves de liga/desliga, os sites em que você desligou a barra e onde você a moveu) no armazenamento do navegador. Política completa: https://fabreco.studio/en/privacy-policy#control-any-video
 
 ## Segurança
 

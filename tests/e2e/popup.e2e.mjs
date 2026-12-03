@@ -104,6 +104,16 @@ check('unchecking turns the bar off for this site', (await getStorage({ dockDisa
 await pop2.check('#dock');
 await sleep(200);
 check('checking turns it back on', !(await getStorage({ dockDisabledHosts: [] })).dockDisabledHosts.includes('127.0.0.1'));
+check('drag hint shown', await pop2.isVisible('#dragHint'));
+check('no reset link while the bar is in its automatic spot', !(await pop2.isVisible('#resetPos')));
+await setStorage({ dockPositions: { '127.0.0.1|default': { o: 'v', x: ['i', 0], y: ['i', 0.5] }, 'other.test|default': { o: 'v', x: ['b', 8], y: ['i', 0] } } });
+const pop3 = await openPopup(`${SITE}/plain.html`);
+await pop3.waitForSelector('#resetPos:not([hidden])');
+await pop3.click('#resetPos');
+await sleep(300);
+check('reset link clears only this site', Object.keys((await getStorage({ dockPositions: {} })).dockPositions).join() === 'other.test|default');
+check('…and hides itself', !(await pop3.isVisible('#resetPos')));
+await setStorage({ dockPositions: {} });
 
 section('Links');
 let opened = ctx.waitForEvent('page');

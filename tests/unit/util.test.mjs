@@ -68,3 +68,50 @@ test('onlyDigits', () => {
   assert.equal(U.onlyDigits('x'), '');
   assert.equal(U.onlyDigits('12345', 3), '123');
 });
+
+const SIZES = { v: { w: 46, h: 206 }, h: { w: 280, h: 38 } };
+const R = { left: 300, top: 100, right: 770, bottom: 685, width: 470, height: 585 };
+
+test('dockOrientAt: left/right → vertical, above/below → horizontal, inside unchanged', () => {
+  assert.equal(U.dockOrientAt(250, 400, R, 'h'), 'v');
+  assert.equal(U.dockOrientAt(800, 400, R, 'h'), 'v');
+  assert.equal(U.dockOrientAt(535, 60, R, 'v'), 'h');
+  assert.equal(U.dockOrientAt(535, 720, R, 'v'), 'h');
+  assert.equal(U.dockOrientAt(400, 300, R, 'h'), 'h');
+  assert.equal(U.dockOrientAt(200, 50, R, 'h'), 'v');
+});
+
+test('dockPosFromDrop: the pointer picks the side, the dock center the spot', () => {
+  assert.deepEqual(U.dockPosFromDrop(250, 400, 250, 400, R, 'v', SIZES), { o: 'v', x: ['b', 27], y: ['i', 0.52] });
+  assert.deepEqual(U.dockPosFromDrop(800, 400, 800, 400, R, 'v', SIZES).x, ['a', 7]);
+  const above = U.dockPosFromDrop(535, 60, 535, 60, R, 'h', SIZES);
+  assert.deepEqual([above.y, above.x], [['b', 21], ['i', 0.5]]);
+  // Pointer left of the video but the dock overlaps it: snaps just outside, touching.
+  assert.deepEqual(U.dockPosFromDrop(290, 400, 310, 400, R, 'v', SIZES).x, ['b', 0]);
+  // Pointer inside, dock hanging out: clamped fully inside.
+  assert.deepEqual(U.dockPosFromDrop(310, 400, 290, 400, R, 'v', SIZES).x, ['i', 0]);
+});
+
+test('dockBoxFromPos: round trip and follows the video', () => {
+  const pos = U.dockPosFromDrop(250, 400, 250, 400, R, 'v', SIZES);
+  const box = U.dockBoxFromPos(pos, R, SIZES, 1280, 800);
+  assert.ok(Math.abs(box.x + box.w / 2 - 250) <= 1 && Math.abs(box.y + box.h / 2 - 400) <= 1, JSON.stringify(box));
+  assert.equal(box.inside, false);
+  const moved = { left: 500, top: 100, right: 970, bottom: 685, width: 470, height: 585 };
+  assert.equal(U.dockBoxFromPos(pos, moved, SIZES, 1280, 800).x, box.x + 200);
+  const inside = U.dockBoxFromPos(U.dockPosFromDrop(400, 300, 400, 300, R, 'v', SIZES), R, SIZES, 1280, 800);
+  assert.equal(inside.inside, true);
+});
+
+test('dockBoxFromPos: stays on screen', () => {
+  const pos = { o: 'v', x: ['b', 20], y: ['i', 0.5] };
+  const edge = { left: 10, top: 100, right: 480, bottom: 685, width: 470, height: 585 };
+  assert.equal(U.dockBoxFromPos(pos, edge, SIZES, 1280, 800).x, 4);
+});
+
+test('isDockPos rejects junk', () => {
+  assert.equal(U.isDockPos({ o: 'v', x: ['b', 3], y: ['i', 0.2] }), true);
+  assert.equal(U.isDockPos({ o: 'z', x: ['b', 3], y: ['i', 0.2] }), false);
+  assert.equal(U.isDockPos({ o: 'v', x: ['q', 3], y: ['i', 0.2] }), false);
+  assert.equal(U.isDockPos(null), false);
+});

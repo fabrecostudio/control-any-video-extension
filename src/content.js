@@ -118,7 +118,7 @@
     return best ? { video: best, score: bestScore } : null;
   }
 
-  const { fmt, range, parseTime, goTime, onlyDigits } = globalThis.__cavUtil;
+  const { fmt, range, parseTime, goTime, onlyDigits, dockOrientAt, dockPosFromDrop, dockBoxFromPos, isDockPos } = globalThis.__cavUtil;
 
   // ---------------------------------------------------------------- actions
 
@@ -308,8 +308,8 @@
   let scrubbing = false;
 
   // Fixed sizes so placement can be decided before the dock is rendered.
-  const DOCK_V = { w: 46, h: 206 };
-  const DOCK_H = { w: 280, h: 38 };
+  const DOCK_V = { w: 46, h: 220 };
+  const DOCK_H = { w: 294, h: 38 };
   const SEEKLINE_H = 12;
   const SPECTRUM = '#e5484d, #f5a524, #30a46c, #3e63dd, #8e4ec6';
 
@@ -323,6 +323,7 @@
     pip: '<svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1" class="s"/><rect x="8" y="8" width="4.5" height="3.5" fill="currentColor"/></svg>',
     swap: '<svg viewBox="0 0 16 16"><path d="M3 5.5h9.5M10 3l2.5 2.5L10 8M13 10.5H3.5M6 8l-2.5 2.5L6 13" class="s"/></svg>',
     close: '<svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" class="s"/></svg>',
+    grip: '<svg viewBox="0 0 14 6"><g fill="currentColor"><circle cx="2" cy="1.2" r="1.1"/><circle cx="7" cy="1.2" r="1.1"/><circle cx="12" cy="1.2" r="1.1"/><circle cx="2" cy="4.8" r="1.1"/><circle cx="7" cy="4.8" r="1.1"/><circle cx="12" cy="4.8" r="1.1"/></g></svg>',
     more: '<svg viewBox="0 0 16 16"><circle cx="3.5" cy="8" r="1.2" fill="currentColor"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="12.5" cy="8" r="1.2" fill="currentColor"/></svg>',
     chevron: '<svg viewBox="0 0 16 16" class="chev"><path d="m5 10 3-3 3 3" class="s"/></svg>',
   };
@@ -414,14 +415,22 @@
 
     .dock {
       position: fixed; display: none; gap: 2px; padding: 5px; align-items: center;
-      pointer-events: auto; user-select: none;
+      pointer-events: auto; user-select: none; cursor: grab; touch-action: none;
     }
     .dock.show { display: flex; }
+    .dock.moving { cursor: grabbing; opacity: .9; box-shadow: 0 10px 32px rgba(0, 0, 0, 0.5); }
+    .dock.moving button { pointer-events: none; }
     .dock.v { flex-direction: column; width: ${DOCK_V.w}px; height: ${DOCK_V.h}px; }
     .dock.h { flex-direction: row; width: ${DOCK_H.w}px; height: ${DOCK_H.h}px; }
     .dock button { width: 34px; height: 26px; padding: 0; min-width: 0; font-size: 11px; flex: none; }
     .dock .dt { font-size: 10px; line-height: 14px; color: #a1a1a8; font-variant-numeric: tabular-nums; text-align: center; flex: none; }
     .dock .line { flex: none; border-radius: 1px; background: linear-gradient(90deg, ${SPECTRUM}); opacity: .9; }
+    .dock .grip { flex: none; display: flex; align-items: center; justify-content: center; color: #6e6e76; border-radius: 4px; cursor: grab; }
+    .dock .grip:hover, .dock.moving .grip { color: #ededef; background: rgba(255, 255, 255, 0.08); }
+    .dock .grip svg { width: 14px; height: 6px; }
+    .dock.v .grip { width: 34px; height: 12px; }
+    .dock.h .grip { width: 12px; height: 26px; }
+    .dock.h .grip svg { transform: rotate(90deg); }
     .dock.v .dt { width: 34px; margin-bottom: 2px; }
     .dock.v .line { width: 20px; height: 2px; margin: 0 0 4px; }
     .dock.h .dt { width: 40px; }
@@ -450,6 +459,7 @@
   `;
 
   const DOCK_HTML = `
+    <span class="grip" data-i18n-tip="dragTip">${ICON.grip}</span>
     <span class="dt">0:00</span>
     <span class="line"></span>
     <button data-a="seek" data-s="-10" data-i18n-tip="back10">−10</button>
@@ -918,13 +928,36 @@
   const template = () => globalThis.__cavTemplates?.match(location.hostname, location.pathname)
     ?? { id: 'default', place: ['inside'] };
 
-  const DEFAULTS = { dockEnabled: true, seekbarEnabled: true, dockDisabledHosts: [] };
+  const DEFAULTS = { dockEnabled: true, seekbarEnabled: true, dockDisabledHosts: [], dockPositions: {} };
+  const DOCK_SIZES = { v: DOCK_V, h: DOCK_H };
+  const MAX_SAVED_POSITIONS = 80;
+  let dockPositions = {};
+
+  // One saved spot per site and layout (Instagram feed and Reels can differ).
+  const posKey = () => `${topHost}|${template().id}`;
+  const savedPos = () => {
+    const p = dockPositions[posKey()];
+    return isDockPos(p) ? p : null;
+  };
 
   function applySettings(s) {
     const siteOff = (s.dockDisabledHosts || []).includes(topHost);
     dockOn = s.dockEnabled !== false && !siteOff;
     seekbarOn = s.seekbarEnabled !== false && !siteOff;
+    dockPositions = s.dockPositions && typeof s.dockPositions === 'object' ? s.dockPositions : {};
+    for (const d of docks.values()) d.checkAt = 0;
     scanDocks();
+  }
+
+  function saveDockPos(pos) {
+    const key = posKey();
+    const next = { ...dockPositions };
+    delete next[key];
+    next[key] = pos;
+    const keys = Object.keys(next);
+    for (const k of keys.slice(0, Math.max(0, keys.length - MAX_SAVED_POSITIONS))) delete next[k];
+    dockPositions = next;
+    try { chrome.storage.sync.set({ dockPositions: next }); } catch { /* storage unavailable */ }
   }
   try {
     chrome.storage.sync.get(DEFAULTS, applySettings);
@@ -948,12 +981,12 @@
         if (!docks.has(id)) {
           docks.set(id, {
             id, ref: new WeakRef(v), el: null, bar: null, orient: '', place: null, visible: false,
-            checkAt: 0, hoverUntil: 0, shown: false, barShown: false, drag: false, dragP: 0,
+            checkAt: 0, hoverUntil: 0, shown: false, barShown: false, drag: false, dragP: 0, moving: false, inside: false,
           });
         }
       }
     }
-    for (const [id, d] of docks) if (!seen.has(id) && !d.drag) removeDock(d);
+    for (const [id, d] of docks) if (!seen.has(id) && !d.drag && !d.moving) removeDock(d);
     if (docks.size) ensureLoop();
     else if (ui) maybeHideHost();
   }
@@ -1037,6 +1070,10 @@
   }
 
   function dockBox(place, r) {
+    if (place === 'custom') {
+      const pos = savedPos();
+      return pos ? dockBoxFromPos(pos, r, DOCK_SIZES, innerWidth, innerHeight) : null;
+    }
     if (place === 'left' || place === 'right') {
       const { w, h } = DOCK_V;
       const x = place === 'left' ? r.left - GAP - w : r.right + GAP;
@@ -1058,10 +1095,10 @@
       if (r.width >= 200 && visBot - visTop >= DOCK_V.h + 24) {
         const { w, h } = DOCK_V;
         const y = Math.min(Math.max(r.top + (r.height - h) / 2, visTop + 12), visBot - h - 12);
-        return { x: r.left + 10, y, w, h, orient: 'v' };
+        return { x: r.left + 10, y, w, h, orient: 'v', inside: true };
       }
       if (r.width >= DOCK_H.w + 20 && visBot - visTop >= DOCK_H.h + 20) {
-        return { x: r.left + 10, y: Math.max(r.top, 0) + 10, w: DOCK_H.w, h: DOCK_H.h, orient: 'h' };
+        return { x: r.left + 10, y: Math.max(r.top, 0) + 10, w: DOCK_H.w, h: DOCK_H.h, orient: 'h', inside: true };
       }
     }
     return null;
@@ -1080,7 +1117,12 @@
     if (fs !== null) places = fs ? places.filter((p) => p === 'inside') : [];
     d.visible = fs === false ? false : isVideoVisible(v, r);
     d.place = null;
-    if (!d.visible) return;
+    if (!d.visible || !places.length) return;
+    const pos = savedPos();
+    if (pos && (fs !== true || dockBoxFromPos(pos, r, DOCK_SIZES, innerWidth, innerHeight).inside)) {
+      d.place = 'custom';
+      return;
+    }
     for (const p of places) {
       const box = dockBox(p, r);
       if (box && (p === 'inside' || isFree(box))) { d.place = p; return; }
@@ -1104,7 +1146,7 @@
       const v = d.ref.deref();
       if (!v || !v.isConnected) { removeDock(d); continue; }
       const r = v.getBoundingClientRect();
-      if (now >= d.checkAt && !d.drag) {
+      if (now >= d.checkAt && !d.drag && !d.moving) {
         if (d.shown) d.el.classList.remove('show');
         if (d.barShown) d.bar.classList.remove('show');
         choosePlace(d, v, r);
@@ -1120,31 +1162,40 @@
   }
 
   function renderDock(d, v, r, now, overVideo) {
+    if (d.moving) return updateDockState(d, v);
     const box = d.place && d.visible ? dockBox(d.place, r) : null;
-    if (!box || (panelOpen && d.place === 'inside' && panelVideo?.deref() === v)) return hideDock(d);
-    if (d.place === 'inside') {
+    d.inside = !!box?.inside;
+    if (!box || (panelOpen && d.inside && panelVideo?.deref() === v)) return hideDock(d);
+    if (d.inside) {
       if (overVideo || d.el?.matches(':hover')) d.hoverUntil = now + 1500;
       if (now > d.hoverUntil) return hideDock(d);
     }
     if (!hostOpen()) ensureUI();
-    if (!d.el || d.orient !== box.orient) {
-      d.el?.remove();
-      d.el = document.createElement('div');
-      d.el.className = `dock surface ${box.orient}`;
-      d.el.dataset.id = String(d.id);
-      d.el.innerHTML = DOCK_HTML;
-      I18N?.apply(d.el);
-      d.orient = box.orient;
-      ui.docks.appendChild(d.el);
-    }
-    d.el.dataset.side = d.place === 'left' ? 'left' : 'right';
+    if (!d.el || d.orient !== box.orient) rebuildDock(d, box.orient);
+    d.el.dataset.side = box.x + box.w / 2 < r.left + r.width / 2 ? 'left' : 'right';
     d.el.style.left = `${Math.round(box.x)}px`;
     d.el.style.top = `${Math.round(box.y)}px`;
+    updateDockState(d, v);
+    if (!d.shown) { d.shown = true; d.el.classList.add('show'); }
+  }
+
+  function updateDockState(d, v) {
     const time = fmt(v.currentTime);
-    const dt = d.el.firstElementChild;
+    const dt = d.el.querySelector('.dt');
     if (dt.textContent !== time) dt.textContent = time;
     setIcon(d.el.querySelector('.dp'), v.paused || v.ended ? 'play' : 'pause');
-    if (!d.shown) { d.shown = true; d.el.classList.add('show'); }
+  }
+
+  function rebuildDock(d, orient) {
+    const keep = d.el;
+    d.el = document.createElement('div');
+    d.el.className = `dock surface ${orient}${d.shown ? ' show' : ''}`;
+    d.el.dataset.id = String(d.id);
+    d.el.innerHTML = DOCK_HTML;
+    I18N?.apply(d.el);
+    d.orient = orient;
+    if (keep) keep.replaceWith(d.el);
+    else ui.docks.appendChild(d.el);
   }
 
   // Thin progress bar along the bottom edge, for sites that don't show one (Instagram, Reels...).
@@ -1203,6 +1254,8 @@
       if (a !== 'more') b.blur();
     });
 
+    wireDockDrag();
+
     const barTarget = (e) => {
       const bar = e.target.closest?.('.seekline');
       const d = bar && docks.get(Number(bar.dataset.id));
@@ -1254,6 +1307,109 @@
     });
   }
 
+  // Drag the dock anywhere around or over its video. A press that moves less than a few
+  // pixels stays a normal button click.
+  function wireDockDrag() {
+    let suppressClick = false;
+    ui.docks.addEventListener('click', (e) => {
+      if (!suppressClick) return;
+      suppressClick = false;
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    }, true);
+
+    ui.docks.addEventListener('pointerdown', (e) => {
+      const el = e.target.closest?.('.dock');
+      const d = el && docks.get(Number(el.dataset.id));
+      const v = d?.ref.deref();
+      if (!d || !v || e.button !== 0) return;
+      const start = el.getBoundingClientRect();
+      // Flipped by hand (double-click): dragging keeps that orientation instead of the automatic one.
+      const fixedOrient = !!savedPos()?.f;
+      let grabX = e.clientX - start.left;
+      let grabY = e.clientY - start.top;
+      const sx = e.clientX;
+      const sy = e.clientY;
+      const pid = e.pointerId;
+
+      const move = (ev) => {
+        if (ev.pointerId !== pid) return;
+        if (!d.moving) {
+          if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
+          d.moving = true;
+          hideTip();
+          d.el.classList.add('moving');
+          try { d.el.setPointerCapture(pid); } catch { /* pointer already gone */ }
+        }
+        ev.preventDefault();
+        const o = fixedOrient ? d.orient : dockOrientAt(ev.clientX, ev.clientY, v.getBoundingClientRect(), d.orient);
+        if (o !== d.orient) {
+          rebuildDock(d, o);
+          d.el.classList.add('moving');
+          try { d.el.setPointerCapture(pid); } catch { /* pointer already gone */ }
+          grabX = DOCK_SIZES[o].w / 2;
+          grabY = DOCK_SIZES[o].h / 2;
+        }
+        const w = DOCK_SIZES[d.orient].w;
+        const h = DOCK_SIZES[d.orient].h;
+        const x = Math.min(Math.max(ev.clientX - grabX, 0), innerWidth - w);
+        const y = Math.min(Math.max(ev.clientY - grabY, 0), innerHeight - h);
+        d.el.style.left = `${Math.round(x)}px`;
+        d.el.style.top = `${Math.round(y)}px`;
+        showVideoOutline(v);
+      };
+      const end = (ev) => {
+        if (ev.pointerId !== pid) return;
+        window.removeEventListener('pointermove', move, true);
+        window.removeEventListener('pointerup', end, true);
+        window.removeEventListener('pointercancel', end, true);
+        if (!d.moving) return;
+        suppressClick = true;
+        setTimeout(() => { suppressClick = false; }, 0);
+        const dr = d.el.getBoundingClientRect();
+        const pos = dockPosFromDrop(ev.clientX, ev.clientY, dr.left + dr.width / 2, dr.top + dr.height / 2, v.getBoundingClientRect(), d.orient, DOCK_SIZES);
+        d.moving = false;
+        d.el.classList.remove('moving');
+        hideVideoOutline();
+        saveDockPos(fixedOrient ? { ...pos, f: 1 } : pos);
+        d.place = 'custom';
+        d.hoverUntil = performance.now() + 1500;
+        for (const o of docks.values()) o.checkAt = 0;
+        lastActive.set(v, Date.now());
+      };
+      window.addEventListener('pointermove', move, true);
+      window.addEventListener('pointerup', end, true);
+      window.addEventListener('pointercancel', end, true);
+    });
+
+    // Double-click the grip (or the time) to flip the dock between vertical and horizontal.
+    ui.docks.addEventListener('dblclick', (e) => {
+      const el = e.target.closest?.('.dock');
+      if (!el || e.target.closest('button')) return;
+      const d = docks.get(Number(el.dataset.id));
+      const v = d?.ref.deref();
+      if (!d || !v) return;
+      const dr = el.getBoundingClientRect();
+      const cx = dr.left + dr.width / 2;
+      const cy = dr.top + dr.height / 2;
+      const pos = dockPosFromDrop(cx, cy, cx, cy, v.getBoundingClientRect(), d.orient === 'v' ? 'h' : 'v', DOCK_SIZES);
+      saveDockPos({ ...pos, f: 1 });
+      d.place = 'custom';
+      for (const x of docks.values()) x.checkAt = 0;
+    });
+  }
+
+  function showVideoOutline(v) {
+    const r = v.getBoundingClientRect();
+    Object.assign(ui.hl.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    clearTimeout(hlTimer);
+    ui.hl.classList.add('show');
+  }
+
+  function hideVideoOutline() {
+    ui.hl.classList.remove('show');
+  }
+
   // ---------------------------------------------------------------- API for background/popup
 
   globalThis.__cav = {
@@ -1274,6 +1430,8 @@
         return {
           id: d.id,
           place: d.place,
+          inside: d.inside,
+          orient: d.orient,
           shown: d.shown,
           box: r && { x: r.x, y: r.y, w: r.width, h: r.height },
           bar: br && { x: br.x, y: br.y, w: br.width, h: br.height },
@@ -1288,7 +1446,10 @@
     },
     siteInfo() {
       const tpl = template();
-      return { template: t(`tpl_${tpl.id}`), dockable: tpl.place.length > 0, seekbar: !!tpl.seekbar, dockOn, host: topHost };
+      return {
+        template: t(`tpl_${tpl.id}`), dockable: tpl.place.length > 0, seekbar: !!tpl.seekbar, dockOn, host: topHost,
+        posKey: posKey(), customPos: !!savedPos(),
+      };
     },
     parseTime: (text, v) => parseTime(text, v ?? { currentTime: 0, duration: 100, seekable: { length: 0 } }),
   };

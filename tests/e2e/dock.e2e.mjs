@@ -122,6 +122,93 @@ t = (await vid(gen)).t;
 check('generic: +10 works on a page that reverts seeks', t - before > 9 && t - before < 14, `${before.toFixed(1)} → ${t.toFixed(1)}`);
 await shot(gen, 'dock-generic.png');
 
+section('Drag the bar anywhere');
+const { getStorage } = h;
+const drag = async (page, from, to) => {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 12 });
+  await page.mouse.up();
+  await sleep(500);
+};
+const dockOf = async (page, id) => (await docks(page)).find((d) => d.id === id);
+await ig.bringToFront();
+await ig.evaluate(() => window.scrollTo(0, 0));
+await sleep(800);
+let cur = await dockOf(ig, d1.id);
+const vbox = await ig.locator('#v1').boundingBox();
+const gripSel = `.dock[data-id="${d1.id}"] .grip`;
+const gripAt = async () => { const g = await h.ui(ig, gripSel); return { x: g.x + g.w / 2, y: g.y + g.h / 2 }; };
+const g0 = await h.ui(ig, gripSel);
+check('grip (⠿) at the top of the vertical bar', g0 && g0.w > 0 && g0.y - cur.box.y < 12, JSON.stringify(g0));
+await h.hoverUi(ig, gripSel);
+await sleep(300);
+check('grip tooltip explains dragging', /Drag to move/.test((await h.ui(ig, '.tip'))?.text ?? ''));
+const grab = await gripAt();
+await park(ig, 30, '#v1');
+await drag(ig, grab, { x: vbox.x - 40, y: vbox.y + 220 });
+cur = await dockOf(ig, d1.id);
+check('dropped on the left of the video: stays there, vertical', cur.shown && cur.place === 'custom' && cur.orient === 'v' && cur.box.x + cur.box.w <= vbox.x, JSON.stringify(cur.box));
+check('dragging did not click a button', near((await vid(ig, '#v1')).t, 30));
+let stored = (await getStorage({ dockPositions: {} })).dockPositions;
+check('position saved for this site and layout', !!stored['www.instagram.com|instagram'], JSON.stringify(stored));
+await shot(ig, 'dock-dragged-left.png');
+
+await drag(ig, await gripAt(), { x: vbox.x + vbox.width / 2, y: vbox.y - 15 });
+cur = await dockOf(ig, d1.id);
+check('dropped above the video: turns horizontal', cur.shown && cur.orient === 'h' && cur.box.y + cur.box.h <= vbox.y + 1, JSON.stringify(cur.box));
+const gh = await h.ui(ig, gripSel);
+check('…with the grip on its left end', gh.x - cur.box.x < 12 && gh.h > gh.w, JSON.stringify(gh));
+await shot(ig, 'dock-dragged-above.png');
+
+await drag(ig, { x: cur.box.x + 20, y: cur.box.y + cur.box.h / 2 }, { x: vbox.x + 160, y: vbox.y + vbox.height - 60 });
+await sleep(100);
+cur = await dockOf(ig, d1.id);
+check('dropped over the video: inside, shown while hovering', cur.shown && cur.inside && cur.box.y >= vbox.y && cur.box.y + cur.box.h <= vbox.y + vbox.height + 1, JSON.stringify(cur));
+await ig.mouse.move(5, 5);
+await sleep(1900);
+check('…and hides when the mouse leaves the video', !(await dockOf(ig, d1.id)).shown);
+await ig.mouse.move(vbox.x + 200, vbox.y + 200);
+await sleep(300);
+cur = await dockOf(ig, d1.id);
+await park(ig, 60, '#v1');
+await clickUi(ig, bar('[data-s="10"]'));
+await sleep(250);
+check('buttons still work after moving', near((await vid(ig, '#v1')).t, 70));
+
+const gd = await gripAt();
+await ig.mouse.dblclick(gd.x, gd.y);
+await sleep(500);
+check('double-click on the grip flips the orientation', (await dockOf(ig, d1.id)).orient === 'v');
+await ig.mouse.dblclick((await gripAt()).x, (await gripAt()).y);
+await sleep(500);
+check('…and back to horizontal', (await dockOf(ig, d1.id)).orient === 'h');
+await drag(ig, await gripAt(), { x: vbox.x - 30, y: vbox.y + 200 });
+cur = await dockOf(ig, d1.id);
+check('a hand-picked orientation survives dragging to the side', cur.orient === 'h' && cur.box.x + cur.box.w <= vbox.x + 1, JSON.stringify(cur.box));
+await drag(ig, await gripAt(), { x: vbox.x + vbox.width / 2, y: vbox.y + 150 });
+check('…and dragging back over the video', (await dockOf(ig, d1.id)).orient === 'h');
+await ig.mouse.dblclick((await gripAt()).x, (await gripAt()).y);
+await sleep(500);
+
+await ig.evaluate(() => { document.querySelector('main').style.marginLeft = '345px'; });
+await sleep(700);
+const vb2 = await ig.locator('#v1').boundingBox();
+cur = await dockOf(ig, d1.id);
+check('follows the video when the layout shifts', cur.shown && cur.box.x > vb2.x && cur.box.x < vb2.x + vb2.width, `${cur.box.x} vs ${vb2.x}`);
+await ig.evaluate(() => { document.querySelector('main').style.marginLeft = '245px'; });
+
+const reels2 = await h.ctx.newPage();
+await reels2.goto('https://www.instagram.com/reels/abc123/');
+await reels2.waitForFunction(() => document.getElementById('r1').currentTime > 0.5);
+await sleep(1500);
+check('another layout on the same site keeps its own spot', (await docks(reels2))[0]?.place === 'left');
+await reels2.close();
+
+await setStorage({ dockPositions: {} });
+await sleep(800);
+check('reset puts the bar back in its automatic spot', (await dockOf(ig, d1.id)).place === 'right');
+
 section('Per-site switch');
 await setStorage({ dockDisabledHosts: ['www.instagram.com'] });
 await sleep(600);

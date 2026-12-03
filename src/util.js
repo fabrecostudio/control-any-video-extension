@@ -72,5 +72,55 @@
 
   const onlyDigits = (value, max = 2) => String(value).replace(/\D/g, '').slice(0, max);
 
-  globalThis.__cavUtil = { RATE_STEPS, fmt, range, parseTime, stepRate, goTime, onlyDigits };
+  // A dragged dock is saved relative to its video, per axis: `b` (before: left/above) and
+  // `a` (after: right/below) keep a pixel gap outside the video; `i` (inside) keeps a 0..1
+  // fraction of the free space, so it follows the video when the page resizes.
+  // `f: 1` marks an orientation the user picked by hand; dragging then keeps it.
+  const clamp = (n, lo, hi) => Math.min(Math.max(n, lo), Math.max(lo, hi));
+
+  const axisMode = (p, lo, hi) => (p < lo ? 'b' : p > hi ? 'a' : 'i');
+
+  function axisValue(m, c, lo, hi, size) {
+    if (m === 'b') return Math.round(Math.max(0, lo - (c + size / 2)));
+    if (m === 'a') return Math.round(Math.max(0, c - size / 2 - hi));
+    const free = hi - lo - size;
+    return free > 0 ? Math.round(clamp((c - size / 2 - lo) / free, 0, 1) * 1000) / 1000 : 0.5;
+  }
+
+  // Orientation the dock takes when the pointer is at (px, py): outside left/right →
+  // vertical, outside above/below → horizontal, over the video → unchanged.
+  function dockOrientAt(px, py, r, orient) {
+    if (px < r.left || px > r.right) return 'v';
+    if (py < r.top || py > r.bottom) return 'h';
+    return orient;
+  }
+
+  // Pointer (which side of the video) + dock center (exact spot) → saved position.
+  function dockPosFromDrop(px, py, cx, cy, r, orient, sizes) {
+    const { w, h } = sizes[orient];
+    const xm = axisMode(px, r.left, r.right);
+    const ym = axisMode(py, r.top, r.bottom);
+    return { o: orient, x: [xm, axisValue(xm, cx, r.left, r.right, w)], y: [ym, axisValue(ym, cy, r.top, r.bottom, h)] };
+  }
+
+  function axisPlace([m, val], lo, hi, size) {
+    if (m === 'b') return lo - val - size;
+    if (m === 'a') return hi + val;
+    return lo + val * (hi - lo - size);
+  }
+
+  // Saved position + current video rect → on-screen box, kept inside the viewport.
+  function dockBoxFromPos(pos, r, sizes, vw, vh, margin = 4) {
+    const { w, h } = sizes[pos.o];
+    const x = clamp(axisPlace(pos.x, r.left, r.right, w), margin, vw - w - margin);
+    const y = clamp(axisPlace(pos.y, r.top, r.bottom, h), margin, vh - h - margin);
+    return { x, y, w, h, orient: pos.o, inside: pos.x[0] === 'i' && pos.y[0] === 'i' };
+  }
+
+  const isDockPos = (p) => !!p && (p.o === 'v' || p.o === 'h')
+    && [p.x, p.y].every((a) => Array.isArray(a) && ['b', 'a', 'i'].includes(a[0]) && Number.isFinite(a[1]));
+
+  globalThis.__cavUtil = {
+    RATE_STEPS, fmt, range, parseTime, stepRate, goTime, onlyDigits, dockOrientAt, dockPosFromDrop, dockBoxFromPos, isDockPos,
+  };
 })();

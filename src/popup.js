@@ -178,7 +178,21 @@ async function loadSite() {
   box.checked = (site.dockable || site.seekbar) && !dockDisabledHosts.includes(tabHost);
   box.disabled = !(site.dockable || site.seekbar);
   $('#layout').textContent = t(site.dockable || site.seekbar ? 'layout' : 'layoutNative', site.template);
+  $('#dragHint').hidden = !site.dockable;
+  siteHost = site.host;
+  const { dockPositions } = await chrome.storage.sync.get({ dockPositions: {} });
+  $('#resetPos').hidden = !Object.keys(dockPositions).some((k) => k.startsWith(`${siteHost}|`));
 }
+
+let siteHost = '';
+
+$('#resetPos').addEventListener('click', async (e) => {
+  e.preventDefault();
+  const { dockPositions } = await chrome.storage.sync.get({ dockPositions: {} });
+  const next = Object.fromEntries(Object.entries(dockPositions).filter(([k]) => !k.startsWith(`${siteHost}|`)));
+  await chrome.storage.sync.set({ dockPositions: next });
+  $('#resetPos').hidden = true;
+});
 
 $('#dock').addEventListener('change', async (e) => {
   const { dockDisabledHosts } = await chrome.storage.sync.get({ dockDisabledHosts: [] });

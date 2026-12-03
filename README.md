@@ -41,6 +41,15 @@ Templates live in `src/templates.js`. To add a site, add an entry with `host`, a
 
 The bar can be turned off per site from the popup.
 
+#### Moving the bar
+
+Drag the bar by its grip (⠿, or from anywhere on it) to put it where you want: left or right of the video, above, below, in a corner or over the video. A press that moves less than 5 px is still a normal click.
+
+- Outside left/right it turns vertical, above/below it turns horizontal, over the video it keeps its shape. Double-click the grip to flip it by hand; from then on dragging keeps that orientation (until you reset the spot).
+- The spot is saved relative to the video (a pixel gap outside it, or a fraction of the video inside it), so it follows the video when the page resizes. It's kept per site and layout (Instagram feed and Reels have their own spots) and synced with the browser.
+- Over the video, the bar shows only while the mouse is on the video, like the default inside layout. In fullscreen, a spot outside the video falls back to the template.
+- Reset from the popup (this site) or the options page (any site).
+
 ### Progress bar
 
 On sites whose player has no progress bar (Instagram, Facebook Reels, Kwai), the extension draws a thin line along the bottom of the video. It grows when you point at the video and shows the time under the cursor; click to jump or drag to scrub. These sites are marked with `seekbar: true` in `src/templates.js`.
@@ -72,6 +81,7 @@ The interface is available in English, Portuguese and Spanish. It follows the br
 
 - pick the language manually;
 - turn the control bar and the progress bar on or off everywhere;
+- reset the bar to its automatic spot on sites where you moved it;
 - turn the bar back on for sites where you switched it off from the popup;
 - open the browser's shortcuts page.
 
@@ -147,7 +157,7 @@ The logo is a play triangle that works as a prism: the top half is white light a
 
 ## Privacy
 
-The extension doesn't collect, send or sell any data. It reads pages only inside your browser, to find videos, and stores only your preferences (language, on/off switches and the sites where you turned the bar off) in browser storage. Full policy: https://fabreco.studio/en/privacy-policy#control-any-video
+The extension doesn't collect, send or sell any data. It reads pages only inside your browser, to find videos, and stores only your preferences (language, on/off switches, the sites where you turned the bar off and where you moved it) in browser storage. Full policy: https://fabreco.studio/en/privacy-policy#control-any-video
 
 ## Security
 
