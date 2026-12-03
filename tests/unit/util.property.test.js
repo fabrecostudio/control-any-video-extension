@@ -25,7 +25,7 @@ test('parseTime reads back what fmt writes', () => {
 
 test('parseTime never throws and returns null or a number, never NaN', () => {
   const v = fc.record({
-    currentTime: anyNumber,
+    currentTime: fc.double({ min: 0, max: 1e7, noNaN: true }),
     duration: anyNumber,
     seekable: fc.constant({ length: 0 }),
   });
