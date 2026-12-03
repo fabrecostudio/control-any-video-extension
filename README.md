@@ -1,5 +1,10 @@
 # Control Any Video
 
+[![CI](https://github.com/fabrecostudio/control-any-video-extension/actions/workflows/ci.yml/badge.svg)](https://github.com/fabrecostudio/control-any-video-extension/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/fabrecostudio/control-any-video-extension/actions/workflows/codeql.yml/badge.svg)](https://github.com/fabrecostudio/control-any-video-extension/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/fabrecostudio/control-any-video-extension/badge)](https://scorecard.dev/viewer/?uri=github.com/fabrecostudio/control-any-video-extension)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **English** · [Português](README.pt-BR.md)
 
 A browser extension for Chrome, Edge, Brave, Opera and other Chromium browsers (Manifest V3, version 114 or later). It lets you skip forward, go back and jump to an exact time on any `<video>` on a page, including Instagram, players without controls and sites that block seeking.
@@ -143,6 +148,19 @@ The logo is a play triangle that works as a prism: the top half is white light a
 ## Privacy
 
 The extension doesn't collect, send or sell any data. It reads pages only inside your browser, to find videos, and stores only your preferences (language, on/off switches and the sites where you turned the bar off) in browser storage. Full policy: https://fabreco.studio/en/privacy-policy#control-any-video
+
+## Security
+
+- **No network, no remote code.** The extension makes no network requests, loads no remote scripts and never runs strings as code. A unit test (`tests/unit/security.test.mjs`) fails the build if any of that changes, or if the manifest asks for a new permission.
+- **Permissions.** `storage` keeps your preferences; `scripting` and access to all sites let the control bar reach videos on any page and tabs that were already open.
+- **Automated checks.** Every push runs the unit and E2E tests, [CodeQL](https://codeql.github.com/) code scanning and the [OpenSSF Scorecard](https://scorecard.dev/). Dependabot keeps dependencies and GitHub Actions up to date, and Actions are pinned by commit hash.
+- **Verifiable releases.** Each `.zip` on the [Releases](https://github.com/fabrecostudio/control-any-video-extension/releases) page is built by GitHub Actions from the tagged commit and carries a signed [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations). Check it with:
+
+  ```sh
+  gh attestation verify control-any-video.zip -R fabrecostudio/control-any-video-extension
+  ```
+
+Found a vulnerability? See [SECURITY.md](SECURITY.md); please don't open a public issue.
 
 ## Responsible use
 

@@ -1,5 +1,10 @@
 # Control Any Video
 
+[![CI](https://github.com/fabrecostudio/control-any-video-extension/actions/workflows/ci.yml/badge.svg)](https://github.com/fabrecostudio/control-any-video-extension/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/fabrecostudio/control-any-video-extension/actions/workflows/codeql.yml/badge.svg)](https://github.com/fabrecostudio/control-any-video-extension/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/fabrecostudio/control-any-video-extension/badge)](https://scorecard.dev/viewer/?uri=github.com/fabrecostudio/control-any-video-extension)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 [English](README.md) · **Português**
 
 Feito pela [Fabreco Studio](https://fabreco.studio/en/products/control-any-video). Código aberto sob a [licença MIT](LICENSE).
@@ -141,6 +146,19 @@ Prints de cada etapa: `SHOTS_DIR=/alguma/pasta npm run test:e2e`. Para usar um C
 ## Privacidade
 
 A extensão não coleta, não envia e não vende dados. Ela lê a página só no seu navegador, para encontrar os vídeos, e guarda apenas as suas preferências (idioma, chaves de liga/desliga e os sites em que você desligou a barra) no armazenamento do navegador. Política completa: https://fabreco.studio/en/privacy-policy#control-any-video
+
+## Segurança
+
+- **Sem rede, sem código remoto.** A extensão não faz nenhuma requisição de rede, não carrega scripts de fora e nunca executa texto como código. Um teste (`tests/unit/security.test.mjs`) quebra o build se algo disso mudar ou se o manifest pedir uma permissão nova.
+- **Permissões.** `storage` guarda as suas preferências; `scripting` e o acesso a todos os sites permitem que a barra chegue aos vídeos de qualquer página e das abas que já estavam abertas.
+- **Verificações automáticas.** Cada push roda os testes unitários e E2E, a análise de código do [CodeQL](https://codeql.github.com/) e o [OpenSSF Scorecard](https://scorecard.dev/). O Dependabot mantém dependências e GitHub Actions atualizadas, e as Actions são fixadas pelo hash do commit.
+- **Releases verificáveis.** Cada `.zip` da página de [Releases](https://github.com/fabrecostudio/control-any-video-extension/releases) é gerado pelo GitHub Actions a partir do commit da tag e tem uma [atestação de proveniência](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) assinada. Para conferir:
+
+  ```sh
+  gh attestation verify control-any-video.zip -R fabrecostudio/control-any-video-extension
+  ```
+
+Achou uma vulnerabilidade? Veja o [SECURITY.md](SECURITY.md); por favor, não abra uma issue pública.
 
 ## Uso responsável
 
