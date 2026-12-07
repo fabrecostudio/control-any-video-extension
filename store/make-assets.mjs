@@ -94,7 +94,7 @@ await ctx.route('https://cdn.cav.test/portrait.webm', (r) => {
 });
 // Real hostnames so the extension applies its per-site layouts.
 await ctx.route('https://www.instagram.com/', (r) => r.fulfill({ contentType: 'text/html', body: fs.readFileSync(path.join(SITE, 'feed.html')) }));
-await ctx.route(/https:\/\/www\.instagram\.com\/reels\/.*/, (r) => r.fulfill({ contentType: 'text/html', body: fs.readFileSync(path.join(SITE, 'reels.html')) }));
+await ctx.route(/^https:\/\/www\.instagram\.com\/reels\//, (r) => r.fulfill({ contentType: 'text/html', body: fs.readFileSync(path.join(SITE, 'reels.html')) }));
 
 const cav = (page, op, arg) => sw.evaluate(async ({ url, op, arg }) => {
   const [tab] = await chrome.tabs.query({ url });

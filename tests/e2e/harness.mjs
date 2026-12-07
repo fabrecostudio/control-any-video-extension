@@ -51,9 +51,9 @@ export async function setup(name, { viewport = { width: 1000, height: 700 }, loc
     });
   });
   const mock = (f) => fs.readFileSync(path.join(HERE, 'site/mock', f), 'utf8');
-  await ctx.route(/https:\/\/www\.instagram\.com\/reels\/.*/, (r) => r.fulfill({ contentType: 'text/html', body: mock('instagram-reels.html') }));
+  await ctx.route(/^https:\/\/www\.instagram\.com\/reels\//, (r) => r.fulfill({ contentType: 'text/html', body: mock('instagram-reels.html') }));
   await ctx.route('https://www.instagram.com/', (r) => r.fulfill({ contentType: 'text/html', body: mock('instagram-feed.html') }));
-  await ctx.route(/https:\/\/www\.youtube\.com\/watch.*/, (r) => r.fulfill({ contentType: 'text/html', body: mock('youtube-watch.html') }));
+  await ctx.route(/^https:\/\/www\.youtube\.com\/watch/, (r) => r.fulfill({ contentType: 'text/html', body: mock('youtube-watch.html') }));
 
   let passed = 0;
   let failed = 0;
