@@ -7,11 +7,13 @@
 
 **English** · [Português](README.pt-BR.md)
 
-A browser extension for Chrome, Edge, Brave, Opera and other Chromium browsers (Manifest V3, version 114 or later). It lets you skip forward, go back and jump to an exact time on any `<video>` on a page, including Instagram, players without controls and sites that block seeking.
+Control Any Video adds a progress bar to Instagram Reels on desktop so you can rewind a few seconds or jump to an exact timestamp. It also adds playback controls to embedded videos and other web video players.
 
-Made by [Fabreco Studio](https://fabreco.studio/en/products/control-any-video). Open source under the [MIT license](LICENSE).
+**[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/control-any-video/dhpncdjeccpghcgncloebhiacjcobhkk)**
 
-## Install (developer mode)
+Works in Chrome, Edge, Brave, Opera and other Chromium browsers (version 114 or later). Made by [Fabreco Studio](https://fabreco.studio/en/products/control-any-video) and open source under the [MIT license](LICENSE).
+
+## Install from source (developer mode)
 
 1. Clone the repository.
 2. Open `chrome://extensions` (Edge: `edge://extensions`).
