@@ -26,7 +26,7 @@ Tudo o que o painel de desenvolvedor pede, pronto para colar. As imagens estão 
 ### Descrição: English
 
 ```
-Control Any Video adds simple controls to any video in your browser, so you can skip forward, go back and jump to an exact time, even on sites that hide the controls or block seeking.
+Control Any Video adds a progress bar to Instagram Reels on desktop so you can rewind a few seconds or jump to an exact timestamp. It also adds playback controls to embedded videos and other web video players.
 
 WHAT IT DOES
 • Controls beside every video: −10, −5, play/pause, +5 and +10. Always visible on Instagram, TikTok and Reels; on other sites they appear when you point at the video.
@@ -48,13 +48,13 @@ Videos can be on any page, so the extension runs on the pages you open to find t
 GOOD TO KNOW
 It controls the video that is already playing in your browser. It does not download videos or get around DRM. Some services, such as courses that require full viewing, forbid skipping in their terms; respecting them is up to you.
 
-Made by Fabreco Studio: https://fabreco.studio
+Made by Fabreco Studio: https://fabreco.studio/en/products/control-any-video
 ```
 
 ### Descrição: Português (Brasil)
 
 ```
-O Control Any Video adiciona controles simples a qualquer vídeo no seu navegador, para você avançar, voltar e pular para o tempo exato, mesmo em sites que escondem os controles ou bloqueiam o avanço.
+O Control Any Video adiciona uma barra de progresso aos Reels do Instagram no computador para você voltar alguns segundos ou ir direto a um ponto exato. A extensão também adiciona controles de reprodução a vídeos incorporados e outros players na web.
 
 O QUE ELE FAZ
 • Controles ao lado de cada vídeo: −10, −5, play/pause, +5 e +10. Sempre visíveis no Instagram, TikTok e Reels; nos outros sites, aparecem quando você passa o mouse pelo vídeo.
@@ -76,13 +76,13 @@ Vídeos podem estar em qualquer página, então a extensão roda nas páginas qu
 BOM SABER
 Ela controla o vídeo que já está tocando no seu navegador. Não baixa vídeos nem contorna DRM. Alguns serviços, como cursos que exigem assistir ao vídeo inteiro, proíbem pular partes nos termos de uso; respeitar esses termos é responsabilidade de quem usa.
 
-Feito pela Fabreco Studio: https://fabreco.studio
+Feito pela Fabreco Studio: https://fabreco.studio/pt-BR/products/control-any-video
 ```
 
 ### Descrição: Español
 
 ```
-Control Any Video añade controles sencillos a cualquier video en tu navegador, para avanzar, retroceder y saltar a un tiempo exacto, incluso en sitios que ocultan los controles o bloquean el avance.
+Control Any Video añade una barra de progreso a los Reels de Instagram en el ordenador para que puedas retroceder unos segundos o saltar a un punto exacto. La extensión también añade controles de reproducción a videos insertados y otros reproductores web.
 
 QUÉ HACE
 • Controles junto a cada video: −10, −5, reproducir/pausar, +5 y +10. Siempre visibles en Instagram, TikTok y Reels; en otros sitios aparecen al pasar el mouse por el video.
@@ -104,7 +104,7 @@ Los videos pueden estar en cualquier página, así que la extensión se ejecuta 
 BUENO SABER
 Controla el video que ya se está reproduciendo en tu navegador. No descarga videos ni evita el DRM. Algunos servicios, como cursos que exigen ver el video completo, prohíben saltar partes en sus términos; respetarlos es responsabilidad de quien la usa.
 
-Hecho por Fabreco Studio: https://fabreco.studio
+Hecho por Fabreco Studio: https://fabreco.studio/en/products/control-any-video
 ```
 
 ## Aba "Privacy practices"

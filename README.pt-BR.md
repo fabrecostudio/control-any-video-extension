@@ -7,15 +7,17 @@
 
 [English](README.md) · **Português**
 
-Feito pela [Fabreco Studio](https://fabreco.studio/en/products/control-any-video). Código aberto sob a [licença MIT](LICENSE).
+O Control Any Video adiciona uma barra de progresso aos Reels do Instagram no computador para você voltar alguns segundos ou ir direto a um ponto exato. A extensão também adiciona controles de reprodução a vídeos incorporados e outros players na web.
 
-Extensão para Chrome, Edge, Brave, Opera e qualquer navegador Chromium (Manifest V3, versão 114 ou mais nova). Ela deixa você avançar, voltar e pular para o ponto exato de qualquer `<video>` da página, inclusive no Instagram, em players sem controles e em sites que bloqueiam o avanço.
+**[Instalar pela Chrome Web Store](https://chromewebstore.google.com/detail/control-any-video/dhpncdjeccpghcgncloebhiacjcobhkk)**
+
+Funciona no Chrome, Edge, Brave, Opera e outros navegadores Chromium (versão 114 ou mais recente). Feito pela [Fabreco Studio](https://fabreco.studio/pt-BR/products/control-any-video), com código aberto sob a [licença MIT](LICENSE).
 
 ## Identidade visual
 
 O logo é um triângulo de play que funciona como prisma: a metade de cima é a luz branca e a de baixo se abre no espectro. A interface é neutra (grafite e branco), e o espectro aparece só na marca, na barra de progresso e num traço fino da barra lateral. Para regenerar os ícones, rode `npm run icons`.
 
-## Instalação (modo desenvolvedor)
+## Instalação pelo código-fonte (modo desenvolvedor)
 
 1. Clone o repositório.
 2. Abra `chrome://extensions` (no Edge: `edge://extensions`).
