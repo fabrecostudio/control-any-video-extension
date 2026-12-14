@@ -70,6 +70,19 @@ check('"Turn back on" removes it from the list', (await getStorage({ dockDisable
 check('…and the bars come back on the page', (await visibleBars()) === 1);
 await setStorage({ dockDisabledHosts: [] });
 
+section('Adding a site by hand');
+await opt.fill('#siteInput', 'nonsense here');
+await opt.click('#addSite button');
+check('invalid input shows an error', await opt.locator('#siteError').isVisible());
+await opt.fill('#siteInput', 'https://WWW.Instagram.com/reels/abc');
+await opt.click('#addSite button');
+await sleep(1200);
+check('address is cleaned up and saved', (await getStorage({ dockDisabledHosts: [] })).dockDisabledHosts.join() === 'www.instagram.com');
+check('input is cleared', (await opt.inputValue('#siteInput')) === '');
+check('…and the bars leave the page', (await cav(ig, 'docks')).length === 0);
+await setStorage({ dockDisabledHosts: [] });
+await sleep(800);
+
 section('Moved control bars');
 check('empty list says so', (await opt.textContent('#positions')).trim().startsWith('Nenhum.'));
 const before = (await cav(ig, 'docks')).find((d) => d.shown);

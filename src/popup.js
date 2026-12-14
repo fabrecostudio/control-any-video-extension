@@ -1,6 +1,6 @@
 const $ = (s) => document.querySelector(s);
 const { t } = globalThis.__cavI18n;
-const { fmt, goTime, onlyDigits } = globalThis.__cavUtil;
+const { fmt, goTime, onlyDigits, hostListed, hostMatches } = globalThis.__cavUtil;
 const keyOf = (v) => `${v.frameId}:${v.id}`;
 const ICON = {
   play: '<svg viewBox="0 0 16 16"><path d="M5 3.2v9.6L12.6 8z" fill="currentColor"/></svg>',
@@ -175,7 +175,7 @@ async function loadSite() {
   if (!site) return;
   $('.site').hidden = false;
   const { dockDisabledHosts } = await chrome.storage.sync.get({ dockDisabledHosts: [] });
-  box.checked = (site.dockable || site.seekbar) && !dockDisabledHosts.includes(tabHost);
+  box.checked = (site.dockable || site.seekbar) && !hostListed(dockDisabledHosts, tabHost);
   box.disabled = !(site.dockable || site.seekbar);
   $('#layout').textContent = t(site.dockable || site.seekbar ? 'layout' : 'layoutNative', site.template);
   $('#dragHint').hidden = !site.dockable;
@@ -196,10 +196,9 @@ $('#resetPos').addEventListener('click', async (e) => {
 
 $('#dock').addEventListener('change', async (e) => {
   const { dockDisabledHosts } = await chrome.storage.sync.get({ dockDisabledHosts: [] });
-  const set = new Set(dockDisabledHosts);
-  if (e.target.checked) set.delete(tabHost);
-  else set.add(tabHost);
-  await chrome.storage.sync.set({ dockDisabledHosts: [...set] });
+  const next = dockDisabledHosts.filter((h) => !hostMatches(h, tabHost));
+  if (!e.target.checked) next.push(tabHost);
+  await chrome.storage.sync.set({ dockDisabledHosts: next });
 });
 
 $('#settings').addEventListener('click', (e) => {

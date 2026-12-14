@@ -115,3 +115,19 @@ test('isDockPos rejects junk', () => {
   assert.equal(U.isDockPos({ o: 'v', x: ['q', 3], y: ['i', 0.2] }), false);
   assert.equal(U.isDockPos(null), false);
 });
+
+test('site list entries', () => {
+  const { normalizeHost, hostMatches, hostListed } = U;
+  assert.equal(normalizeHost(' https://WWW.Example.com:8080/a/b?x#y '), 'www.example.com');
+  assert.equal(normalizeHost('*.example.com'), 'example.com');
+  assert.equal(normalizeHost('user@example.com/x'), 'example.com');
+  assert.equal(normalizeHost('localhost'), 'localhost');
+  for (const bad of ['', '   ', 'not a site', 'a..b', '-a.com', 'a b.com']) assert.equal(normalizeHost(bad), null, bad);
+  assert.ok(hostMatches('example.com', 'example.com'));
+  assert.ok(hostMatches('example.com', 'www.example.com'));
+  assert.ok(!hostMatches('example.com', 'notexample.com'));
+  assert.ok(!hostMatches('www.example.com', 'example.com'));
+  assert.ok(hostListed(['a.com', 'example.com'], 'm.example.com'));
+  assert.ok(!hostListed([], 'example.com'));
+  assert.ok(!hostListed(undefined, 'example.com'));
+});

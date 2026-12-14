@@ -120,7 +120,19 @@
   const isDockPos = (p) => !!p && (p.o === 'v' || p.o === 'h')
     && [p.x, p.y].every((a) => Array.isArray(a) && ['b', 'a', 'i'].includes(a[0]) && Number.isFinite(a[1]));
 
+  // Site list entries: "example.com" covers the site and its subdomains.
+  function normalizeHost(input) {
+    let s = String(input ?? '').trim().toLowerCase();
+    if (!s) return null;
+    s = s.replace(/^[a-z][a-z0-9+.-]*:\/\//, '').replace(/^\*\./, '').split(/[/?#]/)[0].replace(/^[^@]*@/, '').replace(/:\d+$/, '').replace(/\.$/, '');
+    return /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/.test(s) ? s : null;
+  }
+
+  const hostMatches = (entry, host) => !!entry && !!host && (host === entry || host.endsWith(`.${entry}`));
+  const hostListed = (list, host) => Array.isArray(list) && list.some((e) => hostMatches(e, host));
+
   globalThis.__cavUtil = {
+    normalizeHost, hostMatches, hostListed,
     RATE_STEPS, fmt, range, parseTime, stepRate, goTime, onlyDigits, dockOrientAt, dockPosFromDrop, dockBoxFromPos, isDockPos,
   };
 })();
