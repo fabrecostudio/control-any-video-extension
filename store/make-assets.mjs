@@ -34,7 +34,7 @@ const COPY = {
       ['Your language. Your data stays yours.', 'English, Português and Español. No tracking, no accounts, open source.'],
     ],
     tagline: 'Skip, rewind and seek any video, on any site.',
-    badges: ['Free', 'Open source', 'No data collected'],
+    badges: ['Open source', 'No data collected', 'No accounts'],
   },
   pt_BR: {
     shots: [
@@ -45,7 +45,7 @@ const COPY = {
       ['No seu idioma. Seus dados são seus.', 'Inglês, português e espanhol. Sem rastreamento, sem conta, código aberto.'],
     ],
     tagline: 'Avance, volte e pule em qualquer vídeo, em qualquer site.',
-    badges: ['Gratuita', 'Código aberto', 'Não coleta dados'],
+    badges: ['Código aberto', 'Não coleta dados', 'Sem conta'],
   },
 };
 const UI_LANG = { en: 'en', pt_BR: 'pt' };
