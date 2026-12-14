@@ -35,6 +35,9 @@ WHAT IT DOES
 • Any speed in one click, from 0.25× to 4×.
 • Works when the site fights back: if a player undoes your skip or forces normal speed, the extension keeps your choice.
 • Frame-by-frame stepping, picture-in-picture and keyboard shortcuts: Alt+Shift+J / K / L to go back, pause and go forward, Alt+Shift+V for the full panel.
+• Drag the control bar anywhere around the video: beside, above, below or over it.
+• Turn it off on sites you choose: add a site by hand and the bars stay away from it and its subdomains.
+• On feed sites, only the video you are watching shows the controls.
 • Works with embedded players and videos inside other sites' frames.
 • Available in English, Portuguese and Spanish.
 
@@ -63,6 +66,9 @@ O QUE ELE FAZ
 • Qualquer velocidade num clique, de 0,25× a 4×.
 • Funciona quando o site bloqueia: se o player desfaz o avanço ou força a velocidade normal, a extensão mantém a sua escolha.
 • Avanço quadro a quadro, picture-in-picture e atalhos de teclado: Alt+Shift+J / K / L para voltar, pausar e avançar, Alt+Shift+V para o painel completo.
+• Arraste a barra de controles para onde quiser: ao lado, acima, abaixo ou sobre o vídeo.
+• Desative nos sites que você escolher: adicione um site manualmente e as barras não aparecem nele nem nos subdomínios.
+• Em sites de feed, só o vídeo que você está assistindo mostra os controles.
 • Funciona em players incorporados e em vídeos dentro de outros sites.
 • Em português, inglês e espanhol.
 
@@ -91,6 +97,9 @@ QUÉ HACE
 • Cualquier velocidad en un clic, de 0,25× a 4×.
 • Funciona cuando el sitio lo bloquea: si el reproductor deshace tu avance o fuerza la velocidad normal, la extensión mantiene tu elección.
 • Avance fotograma a fotograma, imagen en imagen y atajos de teclado: Alt+Shift+J / K / L para retroceder, pausar y avanzar, Alt+Shift+V para el panel completo.
+• Arrastra la barra de controles adonde quieras: al lado, arriba, abajo o sobre el video.
+• Desactívala en los sitios que elijas: añade un sitio a mano y las barras no aparecen en él ni en sus subdominios.
+• En sitios de feed, solo el video que estás viendo muestra los controles.
 • Funciona con reproductores insertados y videos dentro de otros sitios.
 • En español, inglés y portugués.
 
@@ -120,7 +129,7 @@ Give the user playback controls (skip forward, go back, jump to an exact time, c
 | Permissão | Justificativa |
 | --- | --- |
 | `scripting` | `Runs the playback commands chosen in the toolbar popup or with a keyboard shortcut (skip, seek, speed) in the frame that contains the video, and adds the extension to tabs that were already open when it is installed.` |
-| `storage` | `Saves the user's preferences: language, whether the control bar and the progress bar are on, and the list of sites where the user turned the bar off.` |
+| `storage` | `Saves the user's preferences: language, whether the control bar and the progress bar are on, and the list of sites where the user turned the bar off or added it by hand, and where the user placed the control bar on each site.` |
 | Host permission `<all_urls>` | `Videos can appear on any website, including inside embedded frames. The content script has to run on the pages the user opens to find video elements and draw the controls next to them. Page content is only read locally to locate videos; nothing is collected or transmitted.` |
 
 **Código remoto:** `No, I am not using remote code.` Todo o código está no pacote.
