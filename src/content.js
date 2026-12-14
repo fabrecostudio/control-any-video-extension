@@ -1159,20 +1159,23 @@
   }
 
   function renderDocks(now) {
-    const primary = pickPrimary();
     for (const d of docks.values()) {
-      d.primary = !template().single || docks.size < 2 || d === primary;
       const v = d.ref.deref();
       if (!v || !v.isConnected) { removeDock(d); continue; }
-      const r = v.getBoundingClientRect();
       if (now >= d.checkAt && !d.drag && !d.moving) {
         if (d.shown) d.el.classList.remove('show');
         if (d.barShown) d.bar.classList.remove('show');
-        choosePlace(d, v, r);
+        choosePlace(d, v, v.getBoundingClientRect());
         if (d.shown) d.el.classList.add('show');
         if (d.barShown) d.bar.classList.add('show');
         d.checkAt = now + 400;
       }
+    }
+    const primary = pickPrimary();
+    for (const d of docks.values()) {
+      const v = d.ref.deref();
+      const r = v.getBoundingClientRect();
+      d.primary = !template().single || docks.size < 2 || d === primary;
       const overVideo = mouse.x >= r.left && mouse.x <= r.right && mouse.y >= r.top && mouse.y <= r.bottom;
       renderSeekline(d, v, r, overVideo);
       renderDock(d, v, r, now, overVideo);
