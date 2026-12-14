@@ -118,7 +118,7 @@
     return best ? { video: best, score: bestScore } : null;
   }
 
-  const { fmt, range, parseTime, goTime, onlyDigits, dockOrientAt, dockPosFromDrop, dockBoxFromPos, isDockPos } = globalThis.__cavUtil;
+  const { fmt, range, parseTime, goTime, onlyDigits, dockOrientAt, dockPosFromDrop, dockBoxFromPos, isDockPos, hostListed } = globalThis.__cavUtil;
 
   // ---------------------------------------------------------------- actions
 
@@ -941,7 +941,7 @@
   };
 
   function applySettings(s) {
-    const siteOff = (s.dockDisabledHosts || []).includes(topHost);
+    const siteOff = hostListed(s.dockDisabledHosts, topHost);
     dockOn = s.dockEnabled !== false && !siteOff;
     seekbarOn = s.seekbarEnabled !== false && !siteOff;
     dockPositions = s.dockPositions && typeof s.dockPositions === 'object' ? s.dockPositions : {};
@@ -1141,8 +1141,27 @@
     d.bar?.classList.remove('show');
   }
 
-  function renderDocks(now) {
+  // On feeds, only the video the user is on gets controls.
+  function pickPrimary() {
+    if (!template().single || docks.size < 2) return null;
+    let best = null;
+    let bestScore = -Infinity;
     for (const d of docks.values()) {
+      const v = d.ref.deref();
+      if (!v || !v.isConnected || !d.visible) continue;
+      const r = v.getBoundingClientRect();
+      const hover = mouse.x >= r.left && mouse.x <= r.right && mouse.y >= r.top && mouse.y <= r.bottom;
+      const s = (visibleArea(r) / Math.max(1, r.width * r.height)) * 100 + (v.paused ? 0 : 30) + (hover ? 60 : 0)
+        + (d.drag || d.moving ? 5000 : 0) + (d.primary ? 5 : 0);
+      if (s > bestScore) { best = d; bestScore = s; }
+    }
+    return best;
+  }
+
+  function renderDocks(now) {
+    const primary = pickPrimary();
+    for (const d of docks.values()) {
+      d.primary = !template().single || docks.size < 2 || d === primary;
       const v = d.ref.deref();
       if (!v || !v.isConnected) { removeDock(d); continue; }
       const r = v.getBoundingClientRect();
@@ -1163,7 +1182,7 @@
 
   function renderDock(d, v, r, now, overVideo) {
     if (d.moving) return updateDockState(d, v);
-    const box = d.place && d.visible ? dockBox(d.place, r) : null;
+    const box = d.place && d.visible && d.primary ? dockBox(d.place, r) : null;
     d.inside = !!box?.inside;
     if (!box || (panelOpen && d.inside && panelVideo?.deref() === v)) return hideDock(d);
     if (d.inside) {
@@ -1202,7 +1221,7 @@
   function renderSeekline(d, v, r, overVideo) {
     const dur = v.duration;
     const fs = inFullscreen(v);
-    const want = seekbarOn && template().seekbar && d.visible && fs !== false
+    const want = seekbarOn && template().seekbar && d.visible && d.primary && fs !== false
       && Number.isFinite(dur) && dur > 0 && r.width >= 160
       && r.bottom <= innerHeight + 1 && r.bottom - SEEKLINE_H >= 0;
     if (!want && !d.drag) return hideBar(d);

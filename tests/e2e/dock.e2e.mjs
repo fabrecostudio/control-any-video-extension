@@ -209,10 +209,29 @@ await setStorage({ dockPositions: {} });
 await sleep(800);
 check('reset puts the bar back in its automatic spot', (await dockOf(ig, d1.id)).place === 'right');
 
+section('Feed with two videos on screen');
+await ig.evaluate(() => scrollTo(0, 400));
+await sleep(1500);
+ds = await docks(ig);
+check('only one video has a bar', ds.filter((d) => d.shown).length === 1 && ds.filter((d) => d.bar).length <= 1, JSON.stringify(ds.map((d) => [d.shown, !!d.bar])));
+await ig.evaluate(() => scrollTo(0, 0));
+await sleep(1500);
+
+section('Facebook Reels');
+const fb = await h.ctx.newPage();
+await fb.goto('https://www.facebook.com/reel/1');
+await fb.waitForFunction(() => document.getElementById('r1').currentTime > 0.5);
+await sleep(1500);
+ds = await docks(fb);
+check('has the control bar', ds.filter((d) => d.shown).length === 1);
+check('no extra progress bar (Facebook already has one)', ds.every((d) => !d.bar));
+await fb.close();
+
 section('Per-site switch');
 await setStorage({ dockDisabledHosts: ['www.instagram.com'] });
 await sleep(600);
 check('turning a site off removes its bars', (await docks(ig)).length === 0);
+check('turning a site off also covers subdomains', (await setStorage({ dockDisabledHosts: ['instagram.com'] }), await sleep(600), (await docks(ig)).length === 0));
 await setStorage({ dockDisabledHosts: [] });
 
 await h.done();

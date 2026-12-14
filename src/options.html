@@ -51,6 +51,12 @@
 
     <section>
       <span class="title" data-i18n="optDisabledSites"></span>
+      <p class="hint" data-i18n="optDisabledSitesHint"></p>
+      <form id="addSite" class="add" autocomplete="off">
+        <input id="siteInput" type="text" inputmode="url" spellcheck="false" data-i18n-ph="optSitePlaceholder" data-i18n-aria="optSiteAria">
+        <button type="submit" data-i18n="optAddSite"></button>
+      </form>
+      <p id="siteError" class="error" hidden data-i18n="optSiteInvalid"></p>
       <ul id="sites" class="sites"></ul>
     </section>
 
@@ -66,6 +72,7 @@
     </footer>
   </main>
 
+  <script src="util.js"></script>
   <script src="i18n.js"></script>
   <script src="options.js"></script>
 </body>
