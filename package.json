@@ -22,7 +22,7 @@
     "store:assets": "node store/make-assets.mjs"
   },
   "devDependencies": {
-    "fast-check": "4.11.0",
-    "playwright": "1.66.0"
+    "fast-check": "5.0.1",
+    "playwright": "1.66.1"
   }
 }
